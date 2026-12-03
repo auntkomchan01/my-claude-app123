@@ -16,7 +16,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 .bar{height:10px;background:#ddd;border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px;background:#2e6bd6}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}
 </style></head><body>
-<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><button class="o" onclick="exportX()">⬇ ออกรายงาน Excel</button></header>
+<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="gst" style="font-size:13px;opacity:.9"></span><button onclick="gBackup(true)">☁ สำรองขึ้น Drive</button><button class="o" onclick="exportX()">⬇ ออกรายงาน Excel</button></header>
 <nav><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
@@ -36,6 +36,16 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="card"><b>ตรวจสอบความสมดุล ตัดจ่าย ↔ เบิก</b> <small>(ตัดจ่าย = เอกสารที่แผนกควบคุมงบฯ ส่งให้การเงิน / เบิก = ที่การเงินเบิกสำเร็จจริง เป้าหมาย: เบิก = ตัดจ่าย 100%)</small><div class="row"><label><input type="checkbox" id="lt" onchange="render()"> แสดงเฉพาะรายการที่ยังไม่สมดุล</label></div><div id="prog"></div></div>
 <div class="card"><b>รายการเบิกที่บันทึกแล้ว</b><div id="led"></div></div></section>
 <section id="p2" class="hide"><div class="card"><b>Gemini AI</b><div class="row"><input id="gk" type="password" size="40" placeholder="Gemini API Key" onchange="S.key=this.value;save()"><input id="gm" size="22" onchange="S.model=this.value;save()"></div><small>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</small></div>
+<div class="card"><b>☁ สำรองข้อมูลขึ้น Google Drive</b>
+<div class="row"><input id="gcid" size="52" placeholder="Google OAuth Client ID (xxxx.apps.googleusercontent.com)" onchange="S.gcid=nm(this.value);save()"></div>
+<div class="row"><button onclick="gBackup(true)">☁ เชื่อมต่อ / สำรองตอนนี้</button><button class="g" onclick="gRestore()">⬇ กู้คืนจาก Drive</button><label><input type="checkbox" id="gauto" onchange="S.gauto=this.checked;save();gDirty()"> สำรองอัตโนมัติหลังแก้ไขข้อมูล</label></div>
+<div id="gst2"><small>ยังไม่ได้สำรอง</small></div>
+<details><summary><small>วิธีตั้งค่า (ทำครั้งเดียว)</small></summary><small>
+1) เข้า console.cloud.google.com → สร้างโปรเจกต์ → เปิดใช้ <b>Google Drive API</b><br>
+2) APIs &amp; Services → OAuth consent screen → ตั้งค่าแอป (External) → เพิ่มอีเมลตัวเองใน Test users<br>
+3) Credentials → Create Credentials → OAuth client ID → ชนิด <b>Web application</b> → ใส่ Authorized JavaScript origins เป็นโดเมนที่เปิดระบบ (เช่น https://xxxx.vercel.app) — เปิดจากไฟล์ในเครื่อง (file://) ใช้ไม่ได้<br>
+4) คัดลอก Client ID มาวางในช่องด้านบน แล้วกด “เชื่อมต่อ / สำรองตอนนี้”<br>
+ไฟล์จะชื่อ <b>budget-control-backup.json</b> ในไดรฟ์ของคุณ (ระบบเข้าถึงได้เฉพาะไฟล์ที่ตัวเองสร้าง) และ <b>ไม่รวม Gemini API Key</b></small></details></div>
 <div class="card"><b>สำรองข้อมูล</b><div class="row"><button onclick="bk()">⬇ สำรอง (JSON)</button><input type="file" id="rf" accept=".json"><button onclick="rs()">กู้คืน</button><button class="r" onclick="if(confirm('ล้างข้อมูลทั้งหมด?')){localStorage.removeItem('bms1');location.reload()}">ล้างข้อมูล</button></div><small>ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ — ใช้สำรอง/กู้คืนเพื่อส่งต่อระหว่างแผนก</small></div></section>
 </main>
 <script>
@@ -44,7 +54,7 @@ F=x=>R(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:
 nm=s=>String(s??'').replace(/\s+/g,' ').trim(),cd=s=>String(s??'').replace(/[\s-]/g,''),p2=x=>String(x).padStart(2,'0');
 let S={title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},key:'',model:'gemini-2.5-flash'},P=[];
 try{Object.assign(S,JSON.parse(localStorage.getItem('bms1')||'{}'))}catch(e){}
-const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}};
+const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}if(window.gDirty)gDirty(true)};
 const tab=i=>{[0,1,2].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
 fyOf=k=>{const[y,m]=String(k).split('-').map(Number);return m>=10?y+1:y},lbl=k=>TM[+k.split('-')[1]-1]+' '+k.split('-')[0].slice(2),
@@ -186,5 +196,53 @@ function init(){S.months=S.months||{};S.led=S.led||[];S.map=S.map||{};S.ids=S.id
   S.months[k]=S.items.length?{title:S.title,items:S.items}:{title:"รายการงบประมาณตามผลการ่ใช้จ่ายงบประมาณ ประจำปีงบประมาณ พ.ศ. 2570 ประจำเดือน พ.ย.69 (ศม. และ นขต.ศม.)",items:build(SEED.map(r=>({name:r[0],C:r[1],D:r[2],E:r[3],F:r[4],G:r[5],H:r[6]})))};S.sel=k}
  Object.values(S.months).forEach(m=>m.items.forEach(a=>{a.id=idFor(a.name)}));S.led.forEach(l=>{l.d1=l.d1||'';});S.led=S.led.filter(l=>l.d1&&l.doc!==undefined);
  if(!S.sel||(!S.months[S.sel]&&!/^\d{4}-\d\d$/.test(S.sel)))S.sel=Object.keys(S.months).sort().pop();load(S.sel)}
-init();save();tab(0);
+/* ===== Google Drive backup ===== */
+const GF='budget-control-backup.json',GS='https://www.googleapis.com/auth/drive.file';
+let gTok='',gExp=0,gTc=null,gTimer=null,gPend=false,gBusy=false;
+const gSet=(m,c)=>{const h=`<small class="${c||''}">${m}</small>`;const a=$('#gst2'),b=$('#gst');if(a)a.innerHTML=h;if(b)b.textContent=m.replace(/<[^>]+>/g,'')};
+function gShow(){const a=$('#gcid'),b=$('#gauto');if(a)a.value=S.gcid||'';if(b)b.checked=!!S.gauto;
+ gSet(S.glast?'สำรองล่าสุด: '+new Date(S.glast).toLocaleString('th-TH'):'ยังไม่ได้สำรองขึ้น Drive',S.glast?'ok':'')}
+function gData(){stash();const d=JSON.parse(JSON.stringify(S));['key','gcid','gauto','glast','gfid'].forEach(k=>delete d[k]);return d}
+function gLib(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(Error('โหลดระบบ Google ไม่ได้ (ตรวจสอบอินเทอร์เน็ต)'));document.head.appendChild(s)})}
+async function gToken(interactive){
+ if(gTok&&Date.now()<gExp-60000)return gTok;
+ if(!S.gcid)throw Error('ยังไม่ได้ใส่ Google Client ID (หน้าตั้งค่า)');
+ if(location.protocol==='file:')throw Error('เชื่อม Google Drive ไม่ได้เมื่อเปิดจากไฟล์ในเครื่อง — ต้องเปิดผ่านเว็บ https');
+ if(!interactive)throw Error('NEED_AUTH');
+ await gLib();
+ return new Promise((res,rej)=>{
+  gTc=google.accounts.oauth2.initTokenClient({client_id:S.gcid,scope:GS,callback:r=>{if(r.error)return rej(Error(r.error_description||r.error));gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;res(gTok)},error_callback:e=>rej(Error(e.message||e.type||'ยกเลิกการเชื่อมต่อ'))});
+  gTc.requestAccessToken({prompt:gTok?'':'consent'})})}
+async function gApi(url,opt,tok){const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok},(opt&&opt.headers)||{})}));
+ if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}if(r.status==401){gTok='';gExp=0}throw Error('Drive '+r.status+(m?': '+m:''))}return r}
+async function gFind(tok){const q=encodeURIComponent(`name='${GF}' and trashed=false`);
+ const r=await gApi(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id,name,modifiedTime)`,{},tok);
+ const j=await r.json();return(j.files||[])[0]||null}
+async function gBackup(interactive){
+ if(gBusy)return;gBusy=true;
+ try{
+  const tok=await gToken(!!interactive);gSet('กำลังสำรองขึ้น Drive...');
+  const body=JSON.stringify(gData()),meta={name:GF,mimeType:'application/json'},bd='bms'+U();
+  const mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${bd}--`;
+  let f=null;try{f=await gFind(tok)}catch(e){throw e}
+  const url=f?`https://www.googleapis.com/upload/drive/v3/files/${f.id}?uploadType=multipart`:'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+  await gApi(url,{method:f?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp},tok);
+  S.glast=Date.now();gPend=false;try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}
+  gShow();if(interactive)gSet('สำรองขึ้น Drive สำเร็จ — '+new Date(S.glast).toLocaleString('th-TH'),'ok')
+ }catch(e){
+  if(e.message==='NEED_AUTH'){gPend=true;gSet('⚠ มีข้อมูลที่ยังไม่ได้สำรอง — กด “☁ สำรองขึ้น Drive” เพื่อเชื่อมต่อใหม่','bad')}
+  else{gSet('สำรองไม่สำเร็จ: '+e.message,'bad');if(interactive)alert('สำรองขึ้น Drive ไม่สำเร็จ: '+e.message)}
+ }finally{gBusy=false}}
+function gDirty(ch){if(ch)gPend=true;if(!S.gauto||!S.gcid||!gPend)return;clearTimeout(gTimer);gTimer=setTimeout(()=>gBackup(false),15000)}
+async function gRestore(){
+ try{const tok=await gToken(true),f=await gFind(tok);if(!f)return alert('ไม่พบไฟล์สำรอง '+GF+' ใน Google Drive');
+  if(!confirm('กู้คืนข้อมูลจาก Drive (แก้ไขล่าสุด '+new Date(f.modifiedTime).toLocaleString('th-TH')+')\nข้อมูลปัจจุบันในเครื่องนี้จะถูกแทนที่ ดำเนินการต่อ?'))return;
+  const d=await (await gApi(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{},tok)).json();
+  const keep={key:S.key,gcid:S.gcid,gauto:S.gauto,glast:Date.now()};
+  S=Object.assign({title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},model:'gemini-2.5-flash'},d,keep);
+  init();save();render();gShow();alert('กู้คืนข้อมูลจาก Drive เรียบร้อย')
+ }catch(e){alert('กู้คืนไม่สำเร็จ: '+e.message)}}
+window.addEventListener('beforeunload',e=>{if(S.gauto&&S.gcid&&gPend){e.preventDefault();e.returnValue=''}});
+init();save();tab(0);gShow();
 </script></body></html>
