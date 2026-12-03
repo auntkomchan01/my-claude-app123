@@ -37,8 +37,9 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="card"><b>รายการเบิกที่บันทึกแล้ว</b><div id="led"></div></div></section>
 <section id="p2" class="hide"><div class="card"><b>Gemini AI</b><div class="row"><input id="gk" type="password" size="40" placeholder="Gemini API Key" onchange="S.key=this.value;save()"><input id="gm" size="22" onchange="S.model=this.value;save()"></div><small>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</small></div>
 <div class="card"><b>☁ สำรองข้อมูลขึ้น Google Drive</b>
-<div class="row"><input id="gcid" size="52" placeholder="Google OAuth Client ID (xxxx.apps.googleusercontent.com)" onchange="S.gcid=nm(this.value);save()"></div>
+<div class="row"><input id="gcid" size="52" placeholder="Google OAuth Client ID (xxxx.apps.googleusercontent.com)" onchange="S.gcid=nm(this.value);save();if(S.gcid)gLib().catch(()=>{})"></div>
 <div class="row"><button onclick="gBackup(true)">☁ เชื่อมต่อ / สำรองตอนนี้</button><button class="g" onclick="gRestore()">⬇ กู้คืนจาก Drive</button><label><input type="checkbox" id="gauto" onchange="S.gauto=this.checked;save();gDirty()"> สำรองอัตโนมัติหลังแก้ไขข้อมูล</label></div>
+<div class="row"><small>โดเมนของหน้านี้ (ต้องเพิ่มใน Authorized JavaScript origins): <b id="gorg" style="user-select:all"></b></small></div>
 <div id="gst2"><small>ยังไม่ได้สำรอง</small></div>
 <details><summary><small>วิธีตั้งค่า (ทำครั้งเดียว)</small></summary><small>
 1) เข้า console.cloud.google.com → สร้างโปรเจกต์ → เปิดใช้ <b>Google Drive API</b><br>
@@ -200,20 +201,31 @@ function init(){S.months=S.months||{};S.led=S.led||[];S.map=S.map||{};S.ids=S.id
 const GF='budget-control-backup.json',GS='https://www.googleapis.com/auth/drive.file';
 let gTok='',gExp=0,gTc=null,gTimer=null,gPend=false,gBusy=false;
 const gSet=(m,c)=>{const h=`<small class="${c||''}">${m}</small>`;const a=$('#gst2'),b=$('#gst');if(a)a.innerHTML=h;if(b)b.textContent=m.replace(/<[^>]+>/g,'')};
-function gShow(){const a=$('#gcid'),b=$('#gauto');if(a)a.value=S.gcid||'';if(b)b.checked=!!S.gauto;
+function gShow(){const a=$('#gcid'),b=$('#gauto'),o=$('#gorg');if(o)o.textContent=location.protocol==='file:'?'(เปิดจากไฟล์ในเครื่อง — ใช้ไม่ได้)':location.origin;if(a)a.value=S.gcid||'';if(b)b.checked=!!S.gauto;
  gSet(S.glast?'สำรองล่าสุด: '+new Date(S.glast).toLocaleString('th-TH'):'ยังไม่ได้สำรองขึ้น Drive',S.glast?'ok':'')}
 function gData(){stash();const d=JSON.parse(JSON.stringify(S));['key','gcid','gauto','glast','gfid'].forEach(k=>delete d[k]);return d}
-function gLib(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
- const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=()=>rej(Error('โหลดระบบ Google ไม่ได้ (ตรวจสอบอินเทอร์เน็ต)'));document.head.appendChild(s)})}
-async function gToken(interactive){
- if(gTok&&Date.now()<gExp-60000)return gTok;
- if(!S.gcid)throw Error('ยังไม่ได้ใส่ Google Client ID (หน้าตั้งค่า)');
- if(location.protocol==='file:')throw Error('เชื่อม Google Drive ไม่ได้เมื่อเปิดจากไฟล์ในเครื่อง — ต้องเปิดผ่านเว็บ https');
- if(!interactive)throw Error('NEED_AUTH');
- await gLib();
- return new Promise((res,rej)=>{
-  gTc=google.accounts.oauth2.initTokenClient({client_id:S.gcid,scope:GS,callback:r=>{if(r.error)return rej(Error(r.error_description||r.error));gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;res(gTok)},error_callback:e=>rej(Error(e.message||e.type||'ยกเลิกการเชื่อมต่อ'))});
-  gTc.requestAccessToken({prompt:gTok?'':'consent'})})}
+let gLp=null;
+const gReady=()=>!!(window.google&&google.accounts&&google.accounts.oauth2);
+function gLib(){if(gReady())return Promise.resolve();if(gLp)return gLp;
+ gLp=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+  s.onload=()=>gReady()?res():rej(Error('โหลดระบบ Google ไม่สมบูรณ์'));
+  s.onerror=()=>{gLp=null;rej(Error('โหลดระบบ Google (accounts.google.com) ไม่ได้ — ตรวจสอบอินเทอร์เน็ต หรือหน้านี้ถูกบล็อกสคริปต์ภายนอก (เช่น เปิดจากหน้า artifact ของ Claude ซึ่งใช้ไม่ได้ ให้เปิดจากเว็บที่ deploy เอง)'))};
+  document.head.appendChild(s)});return gLp}
+function gToken(interactive){
+ if(gTok&&Date.now()<gExp-60000)return Promise.resolve(gTok);
+ const el=$('#gcid'),cid=nm((el&&el.value)||S.gcid||'');if(cid!==(S.gcid||'')){S.gcid=cid;save()}
+ const bad=m=>Promise.reject(Error(m));
+ if(!S.gcid)return bad('ยังไม่ได้ใส่ Google Client ID (หน้าตั้งค่า)');
+ if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(S.gcid))return bad('รูปแบบ Client ID ไม่ถูกต้อง — ต้องเป็นแบบ 123456-xxxx.apps.googleusercontent.com (ไม่ใช่ Client Secret / API Key)');
+ if(location.protocol==='file:')return bad('เชื่อม Google Drive ไม่ได้เมื่อเปิดจากไฟล์ในเครื่อง — ต้องเปิดผ่านเว็บ https ที่ลงทะเบียนโดเมนไว้');
+ if(!interactive)return bad('NEED_AUTH');
+ const go=()=>new Promise((res,rej)=>{
+  const tc=google.accounts.oauth2.initTokenClient({client_id:S.gcid,scope:GS,
+   callback:r=>{if(r.error)return rej(Error(({access_denied:'ไม่ได้อนุญาตสิทธิ์เข้าถึง Drive',popup_closed_by_user:'ปิดหน้าต่างก่อนเชื่อมต่อเสร็จ'})[r.error]||r.error_description||r.error));
+    if(!r.access_token)return rej(Error('ไม่ได้รับ token จาก Google'));gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;res(gTok)},
+   error_callback:e=>rej(Error(({popup_failed_to_open:'เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป — อนุญาตป๊อปอัปสำหรับเว็บนี้ แล้วกดใหม่อีกครั้ง',popup_closed:'ปิดหน้าต่างก่อนเชื่อมต่อเสร็จ'})[e.type]||e.message||e.type||'เชื่อมต่อไม่สำเร็จ'))});
+  tc.requestAccessToken({prompt:gTok?'':'consent'})});
+ return gReady()?go():gLib().then(()=>{gSet('โหลดระบบ Google แล้ว — กดปุ่มเชื่อมต่ออีกครั้ง');return go()})}
 async function gApi(url,opt,tok){const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok},(opt&&opt.headers)||{})}));
  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}if(r.status==401){gTok='';gExp=0}throw Error('Drive '+r.status+(m?': '+m:''))}return r}
 async function gFind(tok){const q=encodeURIComponent(`name='${GF}' and trashed=false`);
@@ -244,5 +256,5 @@ async function gRestore(){
   init();save();render();gShow();alert('กู้คืนข้อมูลจาก Drive เรียบร้อย')
  }catch(e){alert('กู้คืนไม่สำเร็จ: '+e.message)}}
 window.addEventListener('beforeunload',e=>{if(S.gauto&&S.gcid&&gPend){e.preventDefault();e.returnValue=''}});
-init();save();tab(0);gShow();
+init();save();tab(0);gShow();if(S.gcid&&location.protocol!=='file:')gLib().catch(()=>{});
 </script></body></html>
