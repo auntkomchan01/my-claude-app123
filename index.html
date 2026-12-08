@@ -34,6 +34,8 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 บันทึก<input type="date" id="m_d1"> ผ่านรายการ<input type="date" id="m_d2"><input id="m_ty" size="4" placeholder="ประเภท" value="KL"><input id="m_doc" size="12" placeholder="เลขที่เอกสาร"><input id="m_vd" size="22" placeholder="ผู้ขาย"><input id="m_bk" size="12" placeholder="บัญชีธนาคาร"><input id="m_rf" size="12" placeholder="การอ้างอิง"></div>
 <div class="row"><input id="m_cd" size="26" placeholder="รหัสงบประมาณ"><select id="m_it"></select><input id="m_am" size="12" placeholder="จำนวนเงินขอเบิก"><input id="m_wh" size="9" placeholder="ภาษี ณ ที่จ่าย"><input id="m_fn" size="8" placeholder="ค่าปรับ"><input id="m_fe" size="8" placeholder="ค่าธรรมเนียม"><button onclick="addMan()">+ เพิ่ม</button></div>
 <div id="pend"></div></div>
+<div class="card"><b>สรุปผลเบิกจ่ายรายหน่วย (ร้อยละ) — ศม. / รร.ม.ศม. / ม.พัน.22 ศม.</b> <small>สะสมตลอดปีงบประมาณถึงเดือนที่เลือก</small><div class="row" style="background:#eef4ff;padding:6px;border-radius:6px"><b>⟳ อัพเดทผลเบิกรอบนี้</b><input type="file" id="fu" multiple accept=".pdf,.xls,.xlsx,.csv,image/*">ลิ้งกับข้อมูลงบประมาณเดือน <select id="um"></select><label><input type="checkbox" id="uauto" checked> บันทึกรายการที่จับคู่ได้อัตโนมัติ</label><button class="o" onclick="impUnit()">นำเข้า PDF และลิ้งอัตโนมัติ</button></div><small>นำเข้ารายงาน GFMIS (NAP_RPTW01) ได้ทุกรอบ รายการที่เคยบันทึกแล้วจะข้ามให้อัตโนมัติ · รายการเบิกจะนับเข้าเดือนที่เลือกลิ้ง แล้วจับคู่กับรายการตัดจ่ายตามรหัสงบประมาณ</small><div id="ust"></div><div id="un"></div>
+<div class="row"><b>ตารางที่ 2 และ 3 (Excel)</b><input id="s_name" placeholder="ชื่อผู้ตรวจ เช่น ร.ต. ..." size="26" onchange="S.sign.name=this.value;save()"><input id="s_pos" placeholder="ตำแหน่ง/แผนก" size="22" onchange="S.sign.pos=this.value;save()"><input id="s_date" placeholder="วันที่ เช่น 8 ธ.ค. 69" size="14" onchange="S.sign.date=this.value;save()"><button class="o" onclick="exportT()">⬇ ออกตารางที่ 1-3 (Excel)</button></div></div>
 <div class="card"><b>ตรวจสอบความสมดุล ตัดจ่าย ↔ เบิก</b> <small>(ตัดจ่าย = เอกสารที่แผนกควบคุมงบฯ ส่งให้การเงิน / เบิก = ที่การเงินเบิกสำเร็จจริง เป้าหมาย: เบิก = ตัดจ่าย 100%)</small><div class="row"><label><input type="checkbox" id="lt" onchange="render()"> แสดงเฉพาะรายการที่ยังไม่สมดุล</label></div><div id="prog"></div></div>
 <div class="card"><b>รายการเบิกที่บันทึกแล้ว</b><div id="led"></div></div></section>
 <section id="p2" class="hide"><div class="card"><b>Gemini AI</b><div class="row"><input id="gk" type="password" size="40" placeholder="Gemini API Key" onchange="S.key=this.value;save()"><input id="gm" size="22" onchange="S.model=this.value;save()"></div><small>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</small></div>
@@ -43,7 +45,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 const $=s=>document.querySelector(s),N=v=>{const x=parseFloat(String(v??'').replace(/[,฿\s]/g,''));return isNaN(x)?0:x},R=x=>Math.round(x*100)/100,
 F=x=>R(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),U=()=>Math.random().toString(36).slice(2,9),
 nm=s=>String(s??'').replace(/\s+/g,' ').trim(),cd=s=>String(s??'').replace(/[\s-]/g,''),p2=x=>String(x).padStart(2,'0');
-let S={title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},key:'',model:'gemini-2.5-flash'},P=[];
+let S={title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},sign:{name:'',pos:'ฝกง.ศม.',date:''},key:'',model:'gemini-2.5-flash'},P=[];
 try{Object.assign(S,JSON.parse(localStorage.getItem('bms1')||'{}'))}catch(e){}
 const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}};
 const tab=i=>{[0,1,2].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
@@ -62,12 +64,12 @@ byId=id=>{for(const l of all().reverse()){const a=l.find(x=>x.id==id);if(a)retur
 // ---- คำนวณ ----
 function fin(r){r.net=r.C-r.D-r.E;r.I=R(r.net-r.F-r.G-r.H);r.J=r.net?(r.F+r.G+r.H)/r.net*100:0;r.A=R(r.H-r.w);r.P=r.H?r.w/r.H*100:0;r.M=r.net?r.w/r.net*100:0}
 function view(items=S.items,key=S.sel){const fy=fyOf(key),w={};
- S.led.forEach(l=>{const k=l.d1.slice(0,7);if(l.item&&fyOf(k)==fy&&k<=key){const o=w[l.item]||(w[l.item]={a:0,m:0});o.a+=l.amt;if(k==key)o.m+=l.amt}});
+ S.led.forEach(l=>{const k=lk(l);if(l.item&&fyOf(k)==fy&&k<=key){const o=w[l.item]||(w[l.item]={a:0,m:0});o.a+=l.amt;if(k==key)o.m+=l.amt}});
  const rows=[],K=['C','D','E','F','G','H','w','wm'];let buf=[];const sum=k=>buf.reduce((a,r)=>a+r[k],0);
  items.forEach(it=>{const x=w[it.id]||{a:0,m:0};let r={it};
   if(it.g){K.forEach(k=>r[k]=sum(k));buf=[]}else{['C','D','E','F','G','H'].forEach(k=>r[k]=N(it[k]));r.w=x.a;r.wm=x.m;buf.push(r)}
   fin(r);rows.push(r)});
- const t={it:{name:'รวมทั้งสิ้น',T:1}};K.forEach(k=>t[k]=rows.filter(r=>r.it.g).reduce((a,r)=>a+r[k],0));fin(t);return{rows,t}}
+ const t={it:{name:'รวมทั้งสิ้น',T:1}};K.forEach(k=>t[k]=rows.filter(r=>r.it.g).reduce((a,r)=>a+r[k],0));fin(t);const un=UN.map(u=>{const r={it:{name:u,u:1}};K.forEach(k=>r[k]=rows.filter(x=>!x.it.g&&x.it.unit==u).reduce((a,x)=>a+x[k],0));fin(r);return r});return{rows,t,un}}
 const pc=x=>F(x)+'%',bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>=99.995?'#1e8e4e':'#2e6bd6'}"></i></div>`,
 st=r=>r.H===0&&r.w===0?'':Math.abs(r.A)<.005?'<span class=ok>✓ สมดุล</span>':r.A>0?'<span class=bad>ค้างเบิก</span>':'<span class=bad>เบิกเกินตัดจ่าย</span>';
 // ---- แสดงผล ----
@@ -75,11 +77,11 @@ function selbar(){const ks=Object.keys(S.months),cur=fyOf(S.sel),d=new Date(),fy
  const rw=(lb,f)=>`<tr><td><b>${lb}</b></td>${ms.map(k=>{const t=S.months[k]?view(k==S.sel?S.items:S.months[k].items,k).t:null;return`<td class=n>${t?f(t):'-'}</td>`}).join('')}</tr>`;
  $('#sel').innerHTML=`<div class=row><b>ปีงบประมาณ</b><select onchange="pick(this.value,1)">${fys.map(y=>`<option value=${y} ${y==cur?'selected':''}>${y}</option>`).join('')}</select><small>ปีงบประมาณ ${cur} = ต.ค. ${cur-2501} – ก.ย. ${cur-2500} · เลือกเดือนที่ต้องการดู (สีเทา = ยังไม่มีข้อมูล)</small></div><table><tr><th></th>${ms.map(k=>`<th><button class="${k==S.sel?'':S.months[k]?'o':'g'}" onclick="pick('${k}')">${lbl(k)}</button></th>`).join('')}</tr>`+rw('จัดสรรสุทธิ',t=>F(t.net))+rw('ตัดจ่าย (ควบคุมงบฯ)',t=>F(t.H))+rw('เบิกสะสม (การเงิน)',t=>F(t.w))+rw('ค้างเบิก',t=>F(t.A))+rw('% เบิก/ตัดจ่าย',t=>pc(t.P))+'</table>'}
 function render(){selbar();$('#gk').value=S.key;$('#gm').value=S.model;$('#ttl').textContent=S.items.length?S.title:`ยังไม่มีข้อมูลเดือน ${lbl(S.sel)} — นำเข้าไฟล์ประจำเดือน`;
- const {rows,t}=view(),q=nm($('#q').value);let h='<table><tr><th rowspan=2>ลำดับ</th><th rowspan=2>รายการ</th><th rowspan=2>รหัสงบประมาณ</th><th rowspan=2>งบจัดสรร<br>(เพิ่มเดือนนี้)</th><th colspan=2>ลดเดือนนี้</th><th colspan=3>การดำเนินการ</th><th rowspan=2>คงเหลือ</th><th rowspan=2>ร้อยละตัดจ่าย</th><th rowspan=2>เบิกแล้ว<br>(การเงิน สะสม)</th><th rowspan=2>ค้างเบิก</th><th rowspan=2>หมายเหตุ</th></tr><tr><th>โอนไป</th><th>ส่งคืน ทบ.</th><th>ขอใช้</th><th>ผูกพัน</th><th>ตัดจ่าย</th></tr>',i=0;
+ const {rows,t,un}=view(),q=nm($('#q').value);let h='<table><tr><th rowspan=2>ลำดับ</th><th rowspan=2>รายการ</th><th rowspan=2>รหัสงบประมาณ</th><th rowspan=2>หน่วย</th><th rowspan=2>งบจัดสรร<br>(เพิ่มเดือนนี้)</th><th colspan=2>ลดเดือนนี้</th><th colspan=3>การดำเนินการ</th><th rowspan=2>คงเหลือ</th><th rowspan=2>ร้อยละตัดจ่าย</th><th rowspan=2>เบิกแล้ว<br>(การเงิน สะสม)</th><th rowspan=2>ค้างเบิก</th><th rowspan=2>หมายเหตุ</th></tr><tr><th>โอนไป</th><th>ส่งคืน ทบ.</th><th>ขอใช้</th><th>ผูกพัน</th><th>ตัดจ่าย</th></tr>',i=0;
  rows.forEach(r=>{const it=r.it;if(!it.g)i++;if(q&&!it.g&&!(it.name+(it.code||'')).includes(q))return;
   const c=k=>it.g?`<td class=n>${F(r[k])}</td>`:`<td><input value="${F(r[k])}" onchange="ed('${it.id}','${k}',this.value)"></td>`;
-  h+=`<tr class="${it.g?'G':''}"><td align=center>${it.g?'':i}</td><td>${it.name}</td><td>${it.g?'':`<input style="text-align:left;width:190px" value="${it.code||''}" onchange="ed('${it.id}','code',this.value)">`}</td>${['C','D','E','F','G','H'].map(c).join('')}<td class=n>${F(r.I)}</td><td class=n>${pc(r.J)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td>${it.g?'':`<input style="text-align:left" value="${it.note||''}" onchange="ed('${it.id}','note',this.value)">`}</td></tr>`});
- h+=`<tr class=T><td colspan=3>รวมทั้งสิ้น</td>${['C','D','E','F','G','H','I'].map(k=>`<td class=n>${F(t[k])}</td>`).join('')}<td class=n>${pc(t.J)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td></td></tr></table>`;$('#tb').innerHTML=S.items.length?h:'';
+  h+=`<tr class="${it.g?'G':''}"><td align=center>${it.g?'':i}</td><td>${it.name}</td><td>${it.g?'':`<input style="text-align:left;width:190px" value="${it.code||''}" onchange="ed('${it.id}','code',this.value)">`}</td><td>${it.g?'':`<select onchange="ed('${it.id}','unit',this.value)">${UN.map(u=>`<option ${u==it.unit?'selected':''}>${u}</option>`).join('')}</select>`}</td>${['C','D','E','F','G','H'].map(c).join('')}<td class=n>${F(r.I)}</td><td class=n>${pc(r.J)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td>${it.g?'':`<input style="text-align:left" value="${it.note||''}" onchange="ed('${it.id}','note',this.value)">`}</td></tr>`});
+ h+=`<tr class=T><td colspan=4>รวมทั้งสิ้น</td>${['C','D','E','F','G','H','I'].map(k=>`<td class=n>${F(t[k])}</td>`).join('')}<td class=n>${pc(t.J)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td></td></tr></table>`;$('#tb').innerHTML=S.items.length?h:'';
  const its=ref(),opt=v=>`<option value="">-- เลือกรายการงบประมาณ --</option>`+its.map(a=>`<option value="${a.id}" ${a.id==v?'selected':''}>${a.name}</option>`).join('');
  if(!$('#m_it').options.length||$('#m_it').dataset.n!=its.length){$('#m_it').innerHTML=opt('');$('#m_it').dataset.n=its.length}
  if(!$('#m_d1').value)$('#m_d1').value=$('#m_d2').value=new Date().toISOString().slice(0,10);
@@ -87,13 +89,17 @@ function render(){selbar();$('#gk').value=S.key;$('#gm').value=S.model;$('#ttl')
  let p=`<table><tr><th>สถานะ</th><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>ขอเบิก</th><th>สุทธิ</th><th>จับคู่รายการงบประมาณ</th><th></th></tr>`;
  P.forEach((x,k)=>{p+=`<tr><td>${x.dup?'<span class=bad>ซ้ำ-ข้าม</span>':x.item?'<span class=ok>จับคู่แล้ว</span>':'<span class=bad>ยังไม่จับคู่</span>'}</td><td>${mn(x)}</td><td>${fd(x.d1)}</td><td>${x.ty} ${x.doc}</td><td>${x.vd}</td><td>${x.rf}</td><td>${x.code}</td><td class=n>${F(x.amt)}</td><td class=n>${F(x.net)}</td><td><select style="max-width:260px" onchange="P[${k}].item=this.value;render()">${opt(x.item)}</select></td><td><button class="g" onclick="P.splice(${k},1);render()">ลบ</button></td></tr>`});
  const ok=P.filter(x=>!x.dup);$('#pend').innerHTML=P.length?p+`</table><div class="row"><button class="o" onclick="commit()">✔ บันทึกการเบิก ${ok.length} รายการ (ขอเบิก ${F(ok.reduce((a,x)=>a+x.amt,0))})</button><label><input type="checkbox" id="rem" checked> จดจำรหัสนี้กับรายการที่เลือก (ครั้งต่อไปจับคู่อัตโนมัติ)</label><button class="g" onclick="P=[];render()">ล้างรายการรอ</button></div>`:'';
+ const tgq=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3),tg=TG['ภาพรวม'][tgq-1];
+ $('#un').innerHTML=S.items.length?`<table><tr><th>หน่วย</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ค้างเบิก</th><th>% ใช้จ่าย (ผคง.)</th><th>% เบิก/จัดสรร</th><th>% เบิก/ตัดจ่าย</th><th></th></tr>`+[...un,t].map(r=>`<tr class="${r.it.T?'T':''}"><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.J)}</td><td class=n>${pc(r.M)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.M)}</td></tr>`).join('')+`</table><small>เป้าหมาย ทบ. ไตรมาส ${tgq}: ใช้จ่าย ${tg[0]}% / เบิกจ่าย ${tg[1]}% (ภาพรวม) — ผลจริง ใช้จ่าย ${pc(t.J)} / เบิกจ่าย ${pc(t.M)} · ปรับหน่วยของแต่ละรายการได้ที่คอลัมน์ "หน่วย" ในหน้าแผนกควบคุมงบประมาณ</small>`:'';
+ $('#um').innerHTML=Object.keys(S.months).sort().reverse().map(k=>`<option value="${k}" ${k==S.sel?'selected':''}>${lbl(k)}</option>`).join('');
+ ['name','pos','date'].forEach(k=>$('#s_'+k).value=S.sign[k]||'');
  const lt=$('#lt').checked;let g=`<table><tr><th>รายการ</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ค้างเบิก</th><th>% เบิก/ตัดจ่าย</th><th></th><th>สถานะ</th><th></th></tr>`;
  rows.filter(r=>!r.it.g&&(r.H||r.w)&&(!lt||Math.abs(r.A)>=.005)).forEach(r=>g+=`<tr><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.P)}</td><td>${st(r)}</td><td>${r.A>0.005?`<button onclick="fill('${r.it.id}',${r.A})">เบิกส่วนค้าง</button>`:''}</td></tr>`);
  $('#prog').innerHTML=S.items.length?g+`<tr class=T><td>รวม</td><td class=n>${F(t.net)}</td><td class=n>${F(t.H)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td class=n>${pc(t.P)}</td><td colspan=3>${bar(t.P)}</td></tr></table>`:'<small>ยังไม่มีข้อมูลตัดจ่ายของเดือนนี้</small>';
- const L=led();const un=L.filter(l=>!l.item).length;
- $('#led').innerHTML=L.length?(un?`<div class=bad>มี ${un} รายการยังไม่จับคู่ — ยังไม่นับในยอดเบิก</div>`:'')+`<table><tr><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>ผ่านรายการ</th><th>ประเภท</th><th>เลขที่เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th><th></th></tr>`+L.map(l=>`<tr><td>${l.mode=='direct'?'จ่ายตรงผู้ขาย':'ผ่านส่วนราชการ'}</td><td>${fd(l.d1)}</td><td>${fd(l.d2)}</td><td>${l.ty}</td><td>${l.doc}</td><td>${l.vd}</td><td>${l.rf}</td><td>${l.code}</td><td>${l.item?(byId(l.item)||{name:'?'}).name:`<select onchange="asg('${l.id}',this.value)">${opt('')}</select>`}</td><td class=n>${F(l.amt)}</td><td class=n>${F(l.wh)}</td><td class=n>${F(l.fn)}</td><td class=n>${F(l.fe)}</td><td class=n>${F(l.net)}</td><td><button class=g onclick="undo('${l.id}')">ลบ</button></td></tr>`).join('')+'</table>':'<small>ยังไม่มีรายการเบิกในปีงบประมาณนี้ (ถึงเดือนที่เลือก)</small>'}
-const led=()=>S.led.filter(l=>{const k=l.d1.slice(0,7);return fyOf(k)==fyOf(S.sel)&&k<=S.sel}).sort((a,b)=>b.d1.localeCompare(a.d1));
-function ed(id,k,v){const it=S.items.find(a=>a.id==id);if(k=='code'||k=='note')it[k]=nm(v);else it[k]=N(v);save();render()}
+ const L=led();const uc=L.filter(l=>!l.item).length;
+ $('#led').innerHTML=L.length?(uc?`<div class=bad>มี ${uc} รายการยังไม่จับคู่ — ยังไม่นับในยอดเบิก</div>`:'')+`<table><tr><th>ลิ้งเดือน</th><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>ผ่านรายการ</th><th>ประเภท</th><th>เลขที่เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th><th></th></tr>`+L.map(l=>`<tr><td>${lbl(lk(l))}</td><td>${l.mode=='direct'?'จ่ายตรงผู้ขาย':'ผ่านส่วนราชการ'}</td><td>${fd(l.d1)}</td><td>${fd(l.d2)}</td><td>${l.ty}</td><td>${l.doc}</td><td>${l.vd}</td><td>${l.rf}</td><td>${l.code}</td><td>${l.item?(byId(l.item)||{name:'?'}).name:`<select onchange="asg('${l.id}',this.value)">${opt('')}</select>`}</td><td class=n>${F(l.amt)}</td><td class=n>${F(l.wh)}</td><td class=n>${F(l.fn)}</td><td class=n>${F(l.fe)}</td><td class=n>${F(l.net)}</td><td><button class=g onclick="undo('${l.id}')">ลบ</button></td></tr>`).join('')+'</table>':'<small>ยังไม่มีรายการเบิกในปีงบประมาณนี้ (ถึงเดือนที่เลือก)</small>'}
+const lk=l=>l.mk||String(l.d1||'').slice(0,7),led=()=>S.led.filter(l=>{const k=lk(l);return fyOf(k)==fyOf(S.sel)&&k<=S.sel}).sort((a,b)=>b.d1.localeCompare(a.d1));
+function ed(id,k,v){const it=S.items.find(a=>a.id==id);if(k=='code'||k=='note'||k=='unit')it[k]=nm(v);else it[k]=N(v);save();render()}
 // ---- การเงิน ----
 const dk=l=>[l.doc,l.rf,cd(l.code),R(l.amt)].join('|');
 function find(q){q=cd(q);if(!q)return'';if(S.map[q])return S.map[q];const its=ref(),cs=a=>(a.code||'').split(/[,;\s]+/).map(cd).filter(Boolean);
@@ -114,12 +120,15 @@ async function gem(f,prompt){if(!S.key)throw Error('ยังไม่ได้�
  const b64=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(f)});
  const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent?key=${S.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:f.type,data:b64}}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}})});
  const j=await res.json();if(!res.ok)throw Error(j.error?.message||res.status);return JSON.parse(j.candidates[0].content.parts[0].text.replace(/```json|```/g,''))}
+const UN=['ศม.','รร.ม.ศม.','ม.พัน.22 ศม.'],TG={'รายจ่ายประจำ':[[41,41],[62,62],[85,85],[100,98]],'รายจ่ายลงทุน':[[50,30],[65,45],[80,60],[100,75]],'ภาพรวม':[[43,39],[63,58],[84,80],[100,93]]};
+const gu=(n,g)=>/ม\.พัน\.?\s*22/.test(n)||/กองร้อย/.test(n)?UN[2]:/รร\.ม\.\s*ศม/.test(n)||/การฝึกอบรมและการศึกษาทางทหาร/.test(g)?UN[1]:UN[0];
+function fixUnits(items){let b=[];items.forEach(a=>{if(a.g){b.forEach(x=>x.unit=x.unit||gu(x.name,a.name));b=[]}else b.push(a)});return items}
 const idF=x=>Object.assign(x,{id:idFor(x.name)});
 function build(rows){const items=[];let buf=[];const s=k=>buf.reduce((a,r)=>a+r[k],0);
  rows.forEach(r=>{const g=buf.length&&r.C>0&&Math.abs(r.C-s('C'))<.01&&Math.abs(r.H-s('H'))<.01&&Math.abs(r.F-s('F'))<.01||/^กลุ่มงบ/.test(r.name);
-  if(g&&buf.length){items.push(idF({name:r.name,g:1}));buf=[]}else{items.push(idF({g:0,...r}));buf.push(r)}});return items}
+  if(g&&buf.length){items.push(idF({name:r.name,g:1}));buf=[]}else{items.push(idF({g:0,...r}));buf.push(r)}});return fixUnits(items)}
 function apply(items,title,key){stash();const prev=S.months[key]||S.months[Object.keys(S.months).sort().filter(k=>k<key).pop()],old={};
- (prev?prev.items:[]).forEach(o=>{old[nm(o.name)]=o});items.forEach(x=>{const o=old[nm(x.name)];if(o){x.code=x.code||o.code;x.note=x.note||o.note}});
+ (prev?prev.items:[]).forEach(o=>{old[nm(o.name)]=o});items.forEach(x=>{const o=old[nm(x.name)];if(o){x.code=x.code||o.code;x.note=x.note||o.note;if(o.unit)x.unit=o.unit}});
  const[y,m]=key.split('-').map(Number);title=title||`รายการงบประมาณตามผลการใช้จ่ายงบประมาณ ประจำปีงบประมาณ พ.ศ. ${fyOf(key)} ประจำเดือน ${TM[m-1]} ${y-2500} (ศม. และ นขต.ศม.)`;
  S.months[key]={title,items};load(key);save();render()}
 async function impBudget(){const f=$('#fb').files[0];if(!f)return alert('เลือกไฟล์ก่อน');$('#st0').textContent='กำลังอ่านข้อมูล...';
@@ -148,13 +157,25 @@ async function xlFin(f){const g=await gridOf(f,false),hi=g.findIndex(r=>r.some(c
  const H=g[hi],ix=re=>H.findIndex(c=>re.test(nm(c))),c={d1:ix(/วันที่บันทึก/),d2:ix(/วันที่ผ่านรายการ/),ty:ix(/ประเภท/),doc:ix(/เลขที่เอกสาร/),vd:ix(/ผู้ขาย/),bk:ix(/บัญชี/),rf:ix(/อ้างอิง/),code:ix(/รหัสงบประมาณ/),amt:ix(/จำนวนเงินขอเบิก/),wh:ix(/ภาษี/),fn:ix(/ค่าปรับ/),fe:ix(/ค่าธรรมเนียม/),net:ix(/สุทธิ/)};
  const mode=/จ่ายตรง/.test(f.name+JSON.stringify(g.slice(0,hi)))?'direct':'gov';
  return g.slice(hi+1).map(r=>{const o={mode};for(const k in c)o[k]=c[k]>=0?r[c[k]]:'';return o}).filter(o=>cd(o.code)&&N(o.amt)).map(normF)}
+async function readFin(f){let a=[],n='';
+ if(isImg(f))a=await gemFin(f);
+ else if(/\.pdf$/i.test(f.name)){const r=parseGF(await pdfText(f));a=r.rows;n=r.chk;if(!a.length&&S.key){a=await gemFin(f);n='(อ่านด้วย Gemini — ตรวจสอบตัวเลข)'}}
+ else a=await xlFin(f);return{a,n}}
 async function impFin(){const fs=[...$('#ff').files];if(!fs.length)return alert('เลือกไฟล์ก่อน');const msg=[];
- for(const f of fs){try{let a=[],n='';
-  if(isImg(f))a=await gemFin(f);
-  else if(/\.pdf$/i.test(f.name)){const r=parseGF(await pdfText(f));a=r.rows;n=r.chk;if(!a.length&&S.key){a=await gemFin(f);n='(อ่านด้วย Gemini — ตรวจสอบตัวเลข)'}}
-  else a=await xlFin(f);
+ for(const f of fs){try{const{a,n}=await readFin(f);
   a.forEach(stage);msg.push(`${f.name}: ${a.length} รายการ ${n}`)}catch(e){msg.push(f.name+': '+e.message)}}
  render();alert(msg.join('\n')+'\n\nตรวจสอบรายการรอบันทึก แล้วกดยืนยัน')}
+// ---- อัพเดทผลเบิกรายหน่วย: นำเข้าแล้วลิ้งกับเดือนที่เลือก ----
+async function impUnit(){const fs=[...$('#fu').files],k=$('#um').value;if(!fs.length)return alert('เลือกไฟล์ PDF ก่อน');if(!k||!S.months[k])return alert('เลือกเดือนข้อมูลงบประมาณที่จะลิ้ง');
+ if(k!=S.sel){stash();load(k)}P=[];$('#ust').innerHTML='<small>กำลังอ่านไฟล์...</small>';const msg=[];
+ for(const f of fs){try{const{a,n}=await readFin(f);a.forEach(x=>{x.mk=k;stage(x)});msg.push(`${f.name}: อ่านได้ ${a.length} รายการ ${n}`)}catch(e){msg.push(`<span class=bad>${f.name}: ${e.message}</span>`)}}
+ const dup=P.filter(x=>x.dup),ok=P.filter(x=>!x.dup&&x.item),un=P.filter(x=>!x.dup&&!x.item);
+ if($('#uauto').checked){ok.forEach(x=>{const{dup,...e}=x;S.led.push({...e,id:U()})});P=un}else P=P.filter(x=>!x.dup);
+ save();render();$('#fu').value='';
+ $('#ust').innerHTML=`<div class=card style="background:#f6fff8;margin:6px 0"><b>ผลการอัพเดท — ลิ้งกับข้อมูลเดือน ${lbl(k)}</b><br>${msg.join('<br>')}<br>`+
+  ($('#uauto').checked?`<span class=ok>✓ ลิ้งกับรายการตัดจ่ายและบันทึกแล้ว ${ok.length} รายการ (ขอเบิก ${F(ok.reduce((a,x)=>a+x.amt,0))} บาท)</span>`:`จับคู่ได้ ${ok.length} รายการ รอกดยืนยันในแผนกการเงิน`)+
+  (dup.length?`<br><small>ข้ามรายการที่เคยบันทึกแล้ว ${dup.length} รายการ</small>`:'')+
+  (un.length?`<br><span class=bad>⚠ ยังไม่จับคู่รหัสงบประมาณ ${un.length} รายการ (${F(un.reduce((a,x)=>a+x.amt,0))} บาท) — เลือกรายการงบประมาณในตาราง "รายการรอบันทึก" ด้านบนแล้วกดบันทึก</span>`:'')+'</div>'}
 // ---- ส่งออก Excel ----
 async function exportX(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows}=view(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('รายการงบประมาณ',{pageSetup:{orientation:'landscape',fitToPage:true,fitToHeight:0}});
  const fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),PF='#,##0.00\\%',NF='#,##0.00';
@@ -180,9 +201,40 @@ async function exportX(){if(!S.items.length)return alert('ยังไม่ม�
  mons(fyOf(S.sel)).forEach(k=>{if(!S.months[k])return w3.addRow([lbl(k),'ไม่มีข้อมูล']);const v=view(k==S.sel?S.items:S.months[k].items,k).t;const rw=w3.addRow([lbl(k),R(v.net),R(v.H),R(v.w),R(v.A),R(v.P)]);[2,3,4,5,6].forEach(c=>rw.getCell(c).numFmt=NF)});[14,18,18,18,18,16].forEach((w,i)=>w3.getColumn(i+1).width=w);
  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=`รายงานงบประมาณ_${S.sel}.xlsx`;a.click()}
 
+
+// ---- ตารางที่ 1-3 (ตามแบบฟอร์ม ผคง.ศม.) ----
+function tbl(wb,name,title,data,t){const ws=wb.addWorksheet(name,{pageSetup:{orientation:'landscape',fitToPage:true,fitToHeight:0}}),fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),PF='#,##0.00\\%',NF='#,##0.00',PA=['FFFCE4EC','FFFCE4EC','FFE8F5E9','FFE8F5E9','FFFFFDE7','FFFFF3E0'];
+ [9,52,24,24,16,19,17,21,21,14,20,20,16,29].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ ws.mergeCells('A1:N2');Object.assign(ws.getCell('A1'),{value:title,font:fn(24,1),alignment:{horizontal:'center',vertical:'middle'}});
+ [['A3:A5','ลำดับ'],['B3:B5','รายการ'],['C3:E3','งบประมาณที่ได้รับการจัดสรร'],['C4:C5','เพิ่มเดือนนี้'],['D4:E4','ลดเดือนนี้'],['F3:H3','การดำเนินการ'],['F4:F5','ขอใช้'],['G4:G5','ผูกพัน'],['H4:H5','ตัดจ่าย'],['I3:I5','คงเหลือ'],['J3:J5','ร้อยละตัดจ่าย'],['K3:M3','การเบิกจ่าย (ฝกง.ศม.)'],['K4:K5','เบิกแล้ว (สะสม)'],['L4:L5','ค้างเบิก'],['M4:M5','ร้อยละเบิกจ่าย'],['N3:N5','หมายเหตุ']].forEach(([r,v])=>{ws.mergeCells(r);ws.getCell(r.split(':')[0]).value=v});ws.getCell('D5').value='โอนไป';ws.getCell('E5').value='ส่งคืน ทบ.';
+ for(let r=3;r<=5;r++)for(let c=1;c<=14;c++){const x=ws.getCell(r,c);x.font=fn(16,1);x.fill=fill('FFFFFFCC');x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
+ const a=6,z=a+data.length-1,tt=z+1;
+ data.forEach((r,i)=>{const n=a+i,row=ws.getRow(n),nt=`(C${n}-D${n}-E${n})`,set=(c,v,nf)=>{const x=row.getCell(c);x.value=v;x.border=bd;x.font=fn(18);x.fill=fill(PA[i%6]);if(nf){x.numFmt=nf;x.alignment={horizontal:'right'}}};
+  set(1,i+1);row.getCell(1).alignment={horizontal:'center'};set(2,nm(r.it.name));['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,R(r[k]),NF));
+  set(9,{formula:`C${n}-D${n}-E${n}-F${n}-G${n}-H${n}`,result:r.I},NF);set(10,{formula:`IF(${nt}=0,0,(F${n}+G${n}+H${n})/${nt}*100)`,result:r.J},PF);
+  set(11,R(r.w),NF);set(12,{formula:`H${n}-K${n}`,result:r.A},NF);set(13,{formula:`IF(${nt}=0,0,K${n}/${nt}*100)`,result:r.M},PF);set(14,'')});
+ const row=ws.getRow(tt);ws.mergeCells(`A${tt}:B${tt}`);row.getCell(1).value='รวมทั้งสิ้น';
+ for(let c=1;c<=14;c++){const x=row.getCell(c);x.fill=fill('FFDDEBF7');x.font=fn(22,1);x.border=bd;if((c>=3&&c<=9)||c==11){const L=String.fromCharCode(64+c);x.value={formula:`SUM(${L}${a}:${L}${z})`};x.numFmt=NF}}
+ [[10,`IF(C${tt}-D${tt}-E${tt}=0,0,(F${tt}+G${tt}+H${tt})/(C${tt}-D${tt}-E${tt})*100)`,PF],[12,`H${tt}-K${tt}`,NF],[13,`IF(C${tt}-D${tt}-E${tt}=0,0,K${tt}/(C${tt}-D${tt}-E${tt})*100)`,PF]].forEach(([c,f,nf])=>{row.getCell(c).value={formula:f};row.getCell(c).numFmt=nf});
+ ['J','M'].forEach(L=>ws.addConditionalFormatting({ref:`${L}${a}:${L}${tt}`,rules:[{type:'colorScale',cfvo:[{type:'num',value:0},{type:'num',value:50},{type:'num',value:100}],color:[{argb:'FFF8696B'},{argb:'FFFFEB84'},{argb:'FF63BE7B'}]}]}));
+ [ 'ตรวจถูกต้อง','',`(${S.sign.name||'................................'})`,S.sign.pos||'',S.sign.date||''].forEach((v,i)=>{const r=tt+2+i;ws.mergeCells(`H${r}:L${r}`);Object.assign(ws.getCell(`H${r}`),{value:v,font:fn(18),alignment:{horizontal:'center'}})});
+ ws.views=[{state:'frozen',ySplit:5,xSplit:2}]}
+async function exportT(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows,t,un}=view(),wb=new ExcelJS.Workbook(),fy=fyOf(S.sel),sf=` (ข้อมูล ณ ${lbl(S.sel)})`,q=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3);
+ const w1=wb.addWorksheet('ตารางที่ 1 เป้าหมาย ทบ.'),fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+ w1.mergeCells('A1:I1');Object.assign(w1.getCell('A1'),{value:'ตารางเป้าหมายการใช้จ่ายงบประมาณที่ ทบ. กำหนด และผลการดำเนินงานของ ศม. (ร้อยละ)'+sf,font:fn(18,1),alignment:{horizontal:'center'}});
+ w1.mergeCells('A2:A3');w1.getCell('A2').value='รายจ่าย';[1,2,3,4].forEach(i=>{const c=2*i;w1.mergeCells(2,c,2,c+1);w1.getCell(2,c).value='ไตรมาสที่ '+i;w1.getCell(3,c).value='ใช้จ่าย';w1.getCell(3,c+1).value='เบิกจ่าย'});
+ for(let r=2;r<=3;r++)for(let c=1;c<=9;c++){const x=w1.getCell(r,c);x.font=fn(16,1);x.fill=fill('FFEEEEEE');x.border=bd;x.alignment={horizontal:'center',vertical:'middle'}}
+ Object.entries(TG).forEach(([k,v],i)=>{const r=w1.getRow(4+i);r.getCell(1).value=k;v.forEach((p,j)=>{r.getCell(2+2*j).value=p[0];r.getCell(3+2*j).value=p[1]});for(let c=1;c<=9;c++){const x=r.getCell(c);x.border=bd;x.font=fn(16,k=='ภาพรวม');x.alignment={horizontal:c>1?'center':'left'};if(k=='ภาพรวม')x.fill=fill('FFFFE5CC')}});
+ const ra=w1.getRow(7),rd=w1.getRow(8);ra.getCell(1).value='ผลจริง ศม. (ภาพรวม)';ra.getCell(2*q).value=R(t.J);ra.getCell(2*q+1).value=R(t.M);rd.getCell(1).value='ผลต่างจากเป้าหมาย (ภาพรวม)';
+ const L=c=>String.fromCharCode(64+c);rd.getCell(2*q).value={formula:`${L(2*q)}7-${L(2*q)}6`};rd.getCell(2*q+1).value={formula:`${L(2*q+1)}7-${L(2*q+1)}6`};
+ [ra,rd].forEach(r=>{for(let c=1;c<=9;c++){const x=r.getCell(c);x.border=bd;x.font=fn(16,1);x.alignment={horizontal:c>1?'center':'left'};if(c>1)x.numFmt='0.00'}});
+ w1.getColumn(1).width=34;for(let c=2;c<=9;c++)w1.getColumn(c).width=12;
+ tbl(wb,'ตารางที่ 2 ตามกลุ่มงาน',`ผลการเบิกจ่ายงบประมาณตามกลุ่มงาน ประจำปีงบประมาณ พ.ศ. ${fy}`+sf,rows.filter(r=>r.it.g),t);
+ tbl(wb,'ตารางที่ 3 ตามหน่วย',`ผลการเบิกจ่ายงบประมาณตามหน่วย ประจำปีงบประมาณ พ.ศ. ${fy}`+sf,un,t);
+ const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=`ตารางที่1-3_ฝกง.ศม._${S.sel}.xlsx`;a.click()}
 // ---- พรีเซนต์ (PDF / PowerPoint) ----
 const sn=n=>nm(n).replace(/^กลุ่มงบงาน?/,''),M=x=>R(x/1e6);
-function deck(sc){const {rows,t}=view(),G=rows.filter(r=>r.it.g),I=rows.filter(r=>!r.it.g),fy=fyOf(S.sel),idx=(+S.sel.split('-')[1]+2)%12+1,exp=idx/12*100,L=led(),
+function deck(sc){const {rows,t,un:uR}=view(),G=rows.filter(r=>r.it.g),I=rows.filter(r=>!r.it.g),fy=fyOf(S.sel),idx=(+S.sel.split('-')[1]+2)%12+1,exp=idx/12*100,L=led(),
  un=L.filter(l=>!l.item),ob=I.filter(r=>r.A>.005).sort((a,b)=>b.A-a.A),ov=I.filter(r=>r.A<-.005),zero=I.filter(r=>r.net>0&&!(r.F+r.G+r.H)).sort((a,b)=>b.net-a.net),
  bal=I.filter(r=>r.H>0&&Math.abs(r.A)<.005),gs=G.slice().sort((a,b)=>b.J-a.J),sh=`ปีงบประมาณ ${fy} · ข้อมูล ณ เดือน ${lbl(S.sel)} · ศูนย์การทหารม้า`;
  const ins=[`การใช้จ่ายรวม (ขอใช้+ผูกพัน+ตัดจ่าย) ${pc(t.J)} ของงบสุทธิ ณ เดือนที่ ${idx}/12 ของปีงบประมาณ (ตามสัดส่วนเวลาควรอยู่ราว ${pc(exp)}) → ${t.J>=exp?'เป็นไปตามแผนหรือเร็วกว่าแผน':'ช้ากว่าแผน ควรเร่งดำเนินการ'}`,
@@ -200,6 +252,7 @@ function deck(sc){const {rows,t}=view(),G=rows.filter(r=>r.it.g),I=rows.filter(r
   bars:[['ใช้จ่ายรวม (ขอใช้+ผูกพัน+ตัดจ่าย)',t.J,'#2e6bd6'],['ตัดจ่าย',t.net?t.H/t.net*100:0,'#1e8e4e'],['เบิกแล้ว / จัดสรรสุทธิ',t.M,'#e67e22'],['เบิกแล้ว / ตัดจ่าย (เป้าหมาย 100%)',t.P,'#8e44ad'],['สัดส่วนเวลาที่ผ่านไปของปีงบประมาณ',exp,'#7f8c8d']],note:ins[0]},
  {d:'b',k:'table',title:'แผนกควบคุมงบประมาณ — การตัดจ่ายรายกลุ่มงบ',head:['กลุ่มงบ','จัดสรรสุทธิ','ขอใช้','ผูกพัน','ตัดจ่าย','คงเหลือ','% ใช้จ่าย'],rows:[...G,t].map(r=>[r.it.T?'รวมทั้งสิ้น':sn(r.it.name),F(r.net),F(r.F),F(r.G),F(r.H),F(r.I),pc(r.J)])},
  {d:'f',k:'table',title:'แผนกการเงิน — เบิก เทียบ ตัดจ่าย รายกลุ่มงบ',head:['กลุ่มงบ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/ตัดจ่าย','% เบิก/จัดสรร'],rows:[...G,t].map(r=>[r.it.T?'รวมทั้งสิ้น':sn(r.it.name),F(r.H),F(r.w),F(r.A),pc(r.P),pc(r.M)])},
+ {d:'a',k:'table',title:'สรุปรายหน่วย (ร้อยละ): ศม. / รร.ม.ศม. / ม.พัน.22 ศม.',head:['หน่วย','จัดสรรสุทธิ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% ใช้จ่าย','% เบิก/จัดสรร','% เบิก/ตัดจ่าย'],rows:[...uR,t].map(r=>[r.it.T?'รวมทั้งสิ้น':r.it.name,F(r.net),F(r.H),F(r.w),F(r.A),pc(r.J),pc(r.M),pc(r.P)])},
  {d:'f',k:'table',title:'การเบิกจาก GFMIS แยกประเภทการจ่าย',head:['ประเภทการจ่าย','เดือนนี้ (รายการ)','เดือนนี้ ขอเบิก','เดือนนี้ สุทธิ','สะสม (รายการ)','สะสม ขอเบิก','สะสม สุทธิ'],rows:[['จ่ายตรงผู้ขาย',...mo('direct')],['จ่ายผ่านส่วนราชการ',...mo('gov')]],note:un.length?`ยังไม่จับคู่ ${un.length} รายการ`:'จับคู่รหัสงบประมาณครบทุกรายการ'},
  {d:'f',k:'table',title:'รายการค้างเบิกสูงสุด 10 อันดับ',head:['รายการ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/ตัดจ่าย'],rows:ob.slice(0,10).map(r=>[r.it.name,F(r.H),F(r.w),F(r.A),pc(r.P)])},
  {d:'a',k:'chart',title:'แนวโน้มสะสมรายเดือน: ตัดจ่าย เทียบ เบิก (ล้านบาท)',cats:mm.map(x=>lbl(x[0])),series:[{name:'ตัดจ่าย',vals:mm.map(x=>M(x[1].H))},{name:'เบิกแล้ว',vals:mm.map(x=>M(x[1].w))}]},
@@ -231,7 +284,7 @@ const SEED=[["ค่าตอบแทนพนักงานราชการ
 function init(){S.months=S.months||{};S.led=S.led||[];S.map=S.map||{};S.ids=S.ids||{};
  if(!Object.keys(S.months).length){const k=S.items.length?(mkey(S.title)||'2569-11'):'2569-11';
   S.months[k]=S.items.length?{title:S.title,items:S.items}:{title:"รายการงบประมาณตามผลการ่ใช้จ่ายงบประมาณ ประจำปีงบประมาณ พ.ศ. 2570 ประจำเดือน พ.ย.69 (ศม. และ นขต.ศม.)",items:build(SEED.map(r=>({name:r[0],C:r[1],D:r[2],E:r[3],F:r[4],G:r[5],H:r[6]})))};S.sel=k}
- Object.values(S.months).forEach(m=>m.items.forEach(a=>{a.id=idFor(a.name)}));S.led.forEach(l=>{l.d1=l.d1||'';});S.led=S.led.filter(l=>l.d1&&l.doc!==undefined);
+ S.sign=S.sign||{name:'',pos:'ฝกง.ศม.',date:''};Object.values(S.months).forEach(m=>{m.items.forEach(a=>{a.id=idFor(a.name)});fixUnits(m.items)});S.led.forEach(l=>{l.d1=l.d1||'';});S.led=S.led.filter(l=>l.d1&&l.doc!==undefined);
  if(!S.sel||(!S.months[S.sel]&&!/^\d{4}-\d\d$/.test(S.sel)))S.sel=Object.keys(S.months).sort().pop();load(S.sel)}
 init();save();tab(0);
 </script></body></html>
