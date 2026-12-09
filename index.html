@@ -19,7 +19,6 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 </style></head><body>
 <header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><button onclick="exportPdf()">🖨 พรีเซนต์ PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
 <nav><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
-<div id="lk" style="position:fixed;inset:0;background:#1f3b63;z-index:99;display:flex;align-items:center;justify-content:center"><div class="card" style="text-align:center;min-width:280px"><h2 style="margin:0 0 8px">ระบบควบคุมงบประมาณ ศม.</h2><div class="row" style="justify-content:center"><input id="lp" type="password" placeholder="รหัสผ่าน" onkeydown="if(event.key=='Enter')login()"><button onclick="login()">เข้าสู่ระบบ</button></div><div id="lm" class="bad"></div></div></div>
 <main>
 <div class="card" id="sel"></div>
 <section id="p0"><div class="card"><b>นำเข้าข้อมูลประจำเดือน (ตัดจ่ายโดยแผนกควบคุมงบประมาณ)</b><div class="row">
@@ -304,12 +303,11 @@ async function syncNow(){if(!S.cloud||!CL.role||CL.busy)return;CL.busy=1;ind('�
  catch(e){ind('⚠ ซิงค์ไม่สำเร็จ: '+e.message)}CL.busy=0}
 const queueSync=()=>{if(S.cloud&&CL.role){clearTimeout(CL.t);CL.t=setTimeout(syncNow,1500)}};
 function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button,#rs,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(1)}else tab(0);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ผู้ดูแล')}
-async function login(){$('#lm').textContent='';const pw=$('#lp').value;
- try{if(S.cloud){CL.pw=pw;const r=await api('login');if(!r.ok)throw Error(r.err||'รหัสผ่านไม่ถูกต้อง');CL.role=r.role;CL.skipM=CL.role=='admin'&&Object.keys(r.data.months||{}).length?1:0;sessionStorage.setItem('bmspw',pw)}
-  else{if(pw!='123456')throw Error('รหัสผ่านไม่ถูกต้อง');CL.role='admin'}
-  $('#lk').remove();applyRole();if(S.cloud){await syncNow();setInterval(()=>{if(!document.hidden)syncNow()},30000)}}catch(e){$('#lm').textContent=e.message}}
-function gate(){const q=new URLSearchParams(location.search).get('db');if(q){S.cloud=q;try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}}
- const p=sessionStorage.getItem('bmspw');if(p){$('#lp').value=p;login()}}
+async function login(){const pw='123456';
+ try{if(S.cloud){CL.pw=pw;const r=await api('login');if(!r.ok)throw Error(r.err||'รหัสผ่านไม่ถูกต้อง');CL.role=r.role;CL.skipM=CL.role=='admin'&&Object.keys(r.data.months||{}).length?1:0}
+  else CL.role='admin';
+  applyRole();if(S.cloud){await syncNow();setInterval(()=>{if(!document.hidden)syncNow()},30000)}}catch(e){CL.role='admin';applyRole();ind('⚠ เชื่อมต่อฐานข้อมูลไม่สำเร็จ: '+e.message)}}
+function gate(){const q=new URLSearchParams(location.search).get('db');if(q){S.cloud=q;try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}}login()}
 // ---- พรีเซนต์ (PDF / PowerPoint) ----
 const sn=n=>nm(n).replace(/^กลุ่มงบงาน?/,''),M=x=>R(x/1e6);
 function deck(sc){const {rows,t,un:uR}=view(),G=rows.filter(r=>r.it.g),I=rows.filter(r=>!r.it.g),fy=fyOf(S.sel),idx=(+S.sel.split('-')[1]+2)%12+1,exp=idx/12*100,L=led(),
