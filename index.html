@@ -16,18 +16,19 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid 
 td.n{text-align:right;white-space:nowrap}tr.G td{background:#ff8080;font-weight:700}tr.T td{background:#99f;font-weight:700}
 input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td input{width:100%;box-sizing:border-box;text-align:right;border:0;background:#fffbe6}
 .bar{height:10px;background:#ddd;border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px;background:#2e6bd6}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}.wl{background:#eef4ff;border-radius:6px;padding:8px;margin:6px 0}
 </style></head><body>
 <header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><button onclick="exportPdf()">🖨 พรีเซนต์ PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
-<nav><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
+<nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
+<section id="p3" class="hide"><div class="card"><div id="wz"></div></div></section>
 <section id="p0"><div class="card"><b>นำเข้าข้อมูลประจำเดือน (ตัดจ่ายโดยแผนกควบคุมงบประมาณ)</b><div class="row">
 <input type="file" id="fb" accept=".xls,.xlsx,.csv,image/*"><button onclick="impBudget()">นำเข้า (Excel / ภาพถ่าย → Gemini)</button>
 <small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)</small></div><div id="st0"></div></div>
 <div class="card"><b>ยกยอด · รับงบจัดสรรเพิ่ม · เทียบเดือนก่อน</b>
 <div class="row"><button class="o" onclick="carryMonth()">⏭ สร้างเดือนถัดไปจากยอดยกมา</button><small>คัดลอกยอดสะสมจากเดือนที่เลือก เพื่อให้บันทึกเบิก/รับจัดสรรต่อเนื่องก่อนได้รายงานจริง — นำเข้ารายงานเดือนนั้นแล้วจะแทนที่ยอดยกมาอัตโนมัติ (ข้ามปีงบประมาณ ยอดจะเริ่ม 0)</small></div>
-<div class="row"><b>รับงบจัดสรรเพิ่ม</b><select id="al_it" style="max-width:300px"></select><input type="date" id="al_d"><input id="al_am" size="14" placeholder="จำนวนเงิน"><input id="al_doc" size="16" placeholder="เลขที่หนังสือ"><input id="al_nt" size="24" placeholder="หมายเหตุ"><button class="o" onclick="addAlloc()">+ เพิ่มงบจัดสรร</button></div>
+<div class="row"><b>รับงบจัดสรรเพิ่ม</b><select id="al_it" style="max-width:300px"></select><input type="date" id="al_d"><input id="al_am" size="14" placeholder="จำนวนเงิน"><input id="al_doc" size="16" placeholder="เลขที่หนังสือ สปช.ทบ."><input id="al_nt" size="24" placeholder="หมายเหตุ"><button class="o" onclick="addAlloc()">+ เพิ่มงบจัดสรร</button></div>
 <div id="cm"></div></div>
 <div class="card"><div class="row"><b id="ttl"></b><input id="q" placeholder="ค้นหารายการ / รหัส" oninput="render()"></div><div id="tb"></div></div></section>
 <section id="p1" class="hide">
@@ -50,7 +51,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="row"><input id="dc" size="62" placeholder="OAuth Client ID (xxxx.apps.googleusercontent.com)" onchange="setDrive('cid',this.value)"></div>
 <div class="row"><input id="df" size="46" placeholder="File ID หรือลิงก์ไฟล์ฐานข้อมูลใน Drive" onchange="setDrive('fid',this.value)"><button class="g" onclick="newDb()">➕ สร้างไฟล์ฐานข้อมูลใหม่ใน Drive</button></div>
 <div class="row"><button class="o" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><button class="o" onclick="CL.role?syncNow():signIn()">⟳ ซิงค์ตอนนี้</button><button class="g" onclick="signOut()">ออกจากระบบ</button></div>
-<div class="row"><b>ผู้ดูแลเพิ่มเติม</b><input id="ad" size="50" placeholder="อีเมล Gmail คั่นด้วย , (เจ้าของไฟล์เป็นผู้ดูแลอยู่แล้ว)" onchange="S.admins=nm(this.value).toLowerCase().split(/[,;\s]+/).filter(Boolean);save()"></div>
+<div class="row"><b>ฝกง.ศม. / ผู้ดูแลเพิ่มเติม</b><input id="ad" size="50" placeholder="อีเมล Gmail คั่นด้วย , (เจ้าของไฟล์เป็นผู้ดูแลอยู่แล้ว)" onchange="S.admins=nm(this.value).toLowerCase().split(/[,;\s]+/).filter(Boolean);save()"></div>
 <small>ลิงก์ให้แผนกการเงิน (ใส่ค่าให้อัตโนมัติ): <span id="cl"></span></small><br><small>แชร์ไฟล์ budget-db.json ใน Drive ให้อีเมลแผนกการเงินเป็น "ผู้แก้ไข" · ผู้ที่ไม่ใช่เจ้าของไฟล์/ผู้ดูแล จะเห็นเฉพาะหน้าแผนกการเงิน</small></div><div class="card"><b>Gemini AI</b><div class="row"><input id="gk" type="password" size="40" placeholder="Gemini API Key" onchange="S.key=this.value;save()"><input id="gm" size="22" onchange="S.model=this.value;save()"></div><small>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</small></div>
 <div class="card"><b>สำรองข้อมูล</b><div class="row"><button onclick="bk()">⬇ สำรอง (JSON)</button><input type="file" id="rf" accept=".json"><button onclick="rs()">กู้คืน</button><button class="r" onclick="if(confirm('ล้างข้อมูลทั้งหมด?')){localStorage.removeItem('bms1');location.reload()}">ล้างข้อมูล</button></div><small>ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ — ใช้สำรอง/กู้คืนเพื่อส่งต่อระหว่างแผนก</small></div></section>
 </main>
@@ -61,7 +62,7 @@ nm=s=>String(s??'').replace(/\s+/g,' ').trim(),cd=s=>String(s??'').replace(/[\s-
 let S={drive:{cid:'',fid:''},admins:[],alloc:[],ret:[],del:[],cloud:'',title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},sign:{rank:'พ.ท.',name:'วิโรจน์ นำดวงดี',pos:'ฝกง.ศม.',date:''},key:'',model:'gemini-2.5-flash'},P=[];
 try{Object.assign(S,JSON.parse(localStorage.getItem('bms1')||'{}'))}catch(e){}
 const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}queueSync()};
-const tab=i=>{[0,1,2].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
+const tab=i=>{[0,1,2,3].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
 fyOf=k=>{const[y,m]=String(k).split('-').map(Number);return m>=10?y+1:y},lbl=k=>TM[+k.split('-')[1]-1]+' '+k.split('-')[0].slice(2),
 mons=fy=>[10,11,12,1,2,3,4,5,6,7,8,9].map(m=>(m>=10?fy-1:fy)+'-'+p2(m)),idFor=n=>S.ids[nm(n)]||(S.ids[nm(n)]=U()),
@@ -110,7 +111,7 @@ function render(){selbar();$('#gk').value=S.key;$('#dc').value=S.drive.cid||'';$
  rows.filter(r=>!r.it.g&&(r.H||r.w)&&(!lt||Math.abs(r.A)>=.005)).forEach(r=>g+=`<tr><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.P)}</td><td>${st(r)}</td><td>${r.A>0.005?`<button onclick="fill('${r.it.id}',${r.A})">เบิกส่วนค้าง</button>`:''}</td></tr>`);
  $('#prog').innerHTML=S.items.length?g+`<tr class=T><td>รวม</td><td class=n>${F(t.net)}</td><td class=n>${F(t.H)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td class=n>${pc(t.P)}</td><td colspan=3>${bar(t.P)}</td></tr></table>`:'<small>ยังไม่มีข้อมูลตัดจ่ายของเดือนนี้</small>';
  const L=led();const uc=L.filter(l=>!l.item).length;
- $('#led').innerHTML=L.length?(uc?`<div class=bad>มี ${uc} รายการยังไม่จับคู่ — ยังไม่นับในยอดเบิก</div>`:'')+`<table><tr><th>ลิ้งเดือน</th><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>ผ่านรายการ</th><th>ประเภท</th><th>เลขที่เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th><th></th></tr>`+L.map(l=>`<tr><td>${lbl(lk(l))}</td><td>${l.mode=='direct'?'จ่ายตรงผู้ขาย':'ผ่านส่วนราชการ'}</td><td>${fd(l.d1)}</td><td>${fd(l.d2)}</td><td>${l.ty}</td><td>${l.doc}</td><td>${l.vd}</td><td>${l.rf}</td><td>${l.code}</td><td>${l.item?(byId(l.item)||{name:'?'}).name:`<select onchange="asg('${l.id}',this.value)">${opt('')}</select>`}</td><td class=n>${F(l.amt)}</td><td class=n>${F(l.wh)}</td><td class=n>${F(l.fn)}</td><td class=n>${F(l.fe)}</td><td class=n>${F(l.net)}</td><td><button class=g onclick="undo('${l.id}')">ลบ</button></td></tr>`).join('')+'</table>':'<small>ยังไม่มีรายการเบิกในปีงบประมาณนี้ (ถึงเดือนที่เลือก)</small>';renderRet();renderRec();renderCmp()}
+ $('#led').innerHTML=L.length?(uc?`<div class=bad>มี ${uc} รายการยังไม่จับคู่ — ยังไม่นับในยอดเบิก</div>`:'')+`<table><tr><th>ลิ้งเดือน</th><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>ผ่านรายการ</th><th>ประเภท</th><th>เลขที่เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th><th></th></tr>`+L.map(l=>`<tr><td>${lbl(lk(l))}</td><td>${l.mode=='direct'?'จ่ายตรงผู้ขาย':'ผ่านส่วนราชการ'}</td><td>${fd(l.d1)}</td><td>${fd(l.d2)}</td><td>${l.ty}</td><td>${l.doc}</td><td>${l.vd}</td><td>${l.rf}</td><td>${l.code}</td><td>${l.item?(byId(l.item)||{name:'?'}).name:`<select onchange="asg('${l.id}',this.value)">${opt('')}</select>`}</td><td class=n>${F(l.amt)}</td><td class=n>${F(l.wh)}</td><td class=n>${F(l.fn)}</td><td class=n>${F(l.fe)}</td><td class=n>${F(l.net)}</td><td><button class=g onclick="undo('${l.id}')">ลบ</button></td></tr>`).join('')+'</table>':'<small>ยังไม่มีรายการเบิกในปีงบประมาณนี้ (ถึงเดือนที่เลือก)</small>';renderRet();renderRec();renderCmp();renderW()}
 const lk=l=>l.mk||String(l.d1||'').slice(0,7),led=()=>S.led.filter(l=>{const k=lk(l);return fyOf(k)==fyOf(S.sel)&&k<=S.sel}).sort((a,b)=>b.d1.localeCompare(a.d1));
 function ed(id,k,v){const it=S.items.find(a=>a.id==id);if(k=='code'||k=='note'||k=='unit')it[k]=nm(v);else it[k]=N(v);save();render()}
 // ---- การเงิน ----
@@ -174,7 +175,7 @@ async function readFin(f){let a=[],n='';
  if(isImg(f))a=await gemFin(f);
  else if(/\.pdf$/i.test(f.name)){const r=parseGF(await pdfText(f));a=r.rows;n=r.chk;if(!a.length&&S.key){a=await gemFin(f);n='(อ่านด้วย Gemini — ตรวจสอบตัวเลข)'}}
  else a=await xlFin(f);return{a,n}}
-async function impFin(){const fs=[...$('#ff').files];if(!fs.length)return alert('เลือกไฟล์ก่อน');const msg=[];
+async function impFin(id){const fs=[...$('#'+(id||'ff')).files];if(!fs.length)return alert('เลือกไฟล์ก่อน');const msg=[];
  for(const f of fs){try{const{a,n}=await readFin(f);
   a.forEach(stage);msg.push(`${f.name}: ${a.length} รายการ ${n}`)}catch(e){msg.push(f.name+': '+e.message)}}
  render();alert(msg.join('\n')+'\n\nตรวจสอบรายการรอบันทึก แล้วกดยืนยัน')}
@@ -348,7 +349,7 @@ async function syncNow(){if(!S.drive.fid||!CL.role||CL.busy)return;CL.busy=1;con
   throw Error('มีผู้อื่นบันทึกพร้อมกันหลายครั้ง — ลองซิงค์อีกครั้ง')}
  catch(e){ind('⚠ ซิงค์ไม่สำเร็จ: '+e.message);if(e.auth)$('#gb').classList.remove('hide')}finally{CL.busy=0}}
 const queueSync=()=>{if(S.drive.fid&&CL.role){CL.dirty++;clearTimeout(CL.t);CL.t=setTimeout(syncNow,1500)}};
-function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb),#rs,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(1)}else tab(0);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ผู้ดูแล')}
+function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb),#rs,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
 async function connect(){const fid=S.drive.fid;ind('⟳ กำลังเชื่อมต่อ Google Drive...');
  const[m,u]=await Promise.all([meta(fid),dfetch('https://www.googleapis.com/oauth2/v3/userinfo').then(r=>r.json())]),em=String(u.email||'').toLowerCase();
  if(!m.capabilities.canEdit)throw Error('บัญชี '+em+' มีสิทธิ์ดูอย่างเดียว — ให้เจ้าของแชร์ไฟล์เป็น "ผู้แก้ไข"');
@@ -456,5 +457,59 @@ function renderRec(){const el=$('#rc');if(!S.items.length){el.innerHTML='<small>
  h+=bad.length?`<b>รายการที่ต้องตรวจสอบ (${bad.length})</b><table><tr><th>รายการ</th><th>ตัดจ่าย</th><th>เบิก</th><th>นำส่งคืน</th><th>ผลต่าง</th><th>สาเหตุที่เป็นไปได้</th><th></th></tr>`+bad.map(r=>{const rt=o[r.it.id]||0,d=R(r.A+rt),w=[];if(d>.005)w.push('ค้างเบิก — ตัดจ่ายแล้วแต่ยังไม่เบิก');if(d<-.005)w.push('เบิกเกินตัดจ่าย — ตรวจรายการซ้ำ หรือบันทึกนำส่งคืน');if(r.I<-.005)w.push('ใช้เกินงบจัดสรรสุทธิ '+F(-r.I)+' — ตรวจการตัดงบ/รับจัดสรรเพิ่ม');
   return`<tr><td>${r.it.name}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(rt)}</td><td class=n>${F(d)}</td><td class=bad>${w.join(' · ')}</td><td>${d>.005?`<button onclick="fill('${r.it.id}',${d})">เบิกส่วนค้าง</button>`:''}</td></tr>`}).join('')+'</table>':(umA?'':'<div class=ok>✓ เบิกสุทธิ = ตัดจ่าย ทุกรายการ และไม่มีรายการใช้เกินงบ</div>');
  el.innerHTML=h}
-init();save();tab(0);gate();
+
+// ---- ตัดเบิกทีละขั้น (GFMIS → ลิงก์ตัดจ่าย → ยืนยัน → สรุป ฝกง.ศม.) ----
+let W={step:1,unit:'',code:'',amt:'',from:'',to:'',plan:[],msg:'',man:null};
+const WS=['① นำเข้า GFMIS','② กรอก/ลิงก์ตัดเบิก','③ ตรวจและยืนยัน','④ สรุปเสนอ ฝกง.ศม.'],
+wSame=(x,c)=>{x=cd(x);return!!x&&(x==c||c.length>=12&&x.length>=12&&(x.startsWith(c)||c.startsWith(x)))},
+wRows=()=>[...P.filter(x=>!x.dup).map(o=>({o,src:'P'})),...led().filter(l=>!l.item).map(o=>({o,src:'L'}))],
+wAdd=id=>W.plan.filter(p=>p.item==id).reduce((s,p)=>s+p.o.amt,0)+P.filter(x=>!x.dup&&x.item==id&&!W.plan.some(p=>p.o===x)).reduce((s,x)=>s+x.amt,0),
+wRem=r=>R(r.A-wAdd(r.it.id)),wGo=n=>{W.step=n;W.msg='';renderW()},wIn=(k,v)=>{W[k]=v};
+function wFind(code,a,exact){const c=cd(code),id=find(c);if(!id)return{err:1};const f=be(W.from),t=be(W.to);
+ const cand=wRows().filter(x=>!W.plan.some(p=>p.o===x.o)&&(!f||x.o.d1>=f)&&(!t||x.o.d1<=t)&&wSame(x.o.code,c)).sort((p,q)=>String(p.o.d1).localeCompare(String(q.o.d1))),n=Math.min(cand.length,14);let best=null;
+ for(let m=1;m<1<<n;m++){let s=0,k=0,l=0;for(let i=0;i<n;i++)if(m>>i&1){s+=cand[i].o.amt;k++;l=i}if(Math.abs(s-a)<.005){const q=k*100+l;if(!best||q<best.q)best={m,q}}}
+ let ch=best?cand.slice(0,n).filter((_,i)=>best.m>>i&1):[],note='';
+ if(!best&&!exact){let s=0;for(const x of cand){if(s>=a-.005)break;ch.push(x);s+=x.o.amt}note=ch.length?(s>a?`ยอด GFMIS รวม ${F(s)} มากกว่าที่กรอก ${F(a)}`:`ยอด GFMIS ที่พบรวม ${F(s)} ยังไม่ครบ ${F(a)} (ขาด ${F(a-s)})`):'ไม่พบรายการ GFMIS รหัสนี้ในช่วงเวลาที่เลือก'}
+ return{id,it:byId(id),ch,sum:ch.reduce((s,x)=>s+x.o.amt,0),note}}
+function wLink(){const a=N(W.amt),r=wFind(W.code,a,0);W.man=null;
+ if(!cd(W.code)||!a)W.msg='<span class=bad>กรอกรหัสงบประมาณและจำนวนเงิน</span>';
+ else if(r.err)W.msg=`<span class=bad>ไม่พบรหัส ${W.code} ในรายการงบประมาณ</span> — เลือกจากตารางค้างเบิกด้านล่างได้`;
+ else{const pend=R(remOf(r.id)-wAdd(r.id));r.ch.forEach(x=>W.plan.push({o:x.o,src:x.src,item:r.id}));
+  W.msg=(r.ch.length?`<span class=ok>✓ ลิงก์ ${r.ch.length} รายการ รวม ${F(r.sum)}</span> → ${r.it.name}`:`<span class=bad>ไม่พบรายการ GFMIS ที่ตรงกัน</span> (${r.it.name})`)+(r.note?`<br><span class=bad>⚠ ${r.note}</span>`:'')+(a>pend+.005?`<br><span class=bad>⚠ ยอดที่กรอก ${F(a)} มากกว่าตัดจ่ายค้างเบิก ${F(pend)}</span>`:'');
+  if(r.ch.length)W.amt='';else W.man={id:r.id,a,code:cd(W.code)}}
+ renderW()}
+function wAuto(){let n=0;const miss=[];view().rows.filter(r=>!r.it.g&&(!W.unit||r.it.unit==W.unit)&&wRem(r)>.005).forEach(r=>{const a=wRem(r);let ok=0;
+  (r.it.code||'').split(/[,;\s]+/).filter(Boolean).forEach(c=>{if(ok)return;const x=wFind(c,a,1);if(!x.err&&x.ch.length&&x.id==r.it.id){x.ch.forEach(y=>W.plan.push({o:y.o,src:y.src,item:x.id}));n++;ok=1}});if(!ok)miss.push(r.it.name)});
+ W.msg=`<span class=ok>✓ ลิงก์อัตโนมัติ ${n} รายการงบ (ยอด GFMIS ตรงกับยอดค้างเบิกพอดี)</span>`+(miss.length?`<br><small>ยังไม่ลิงก์ ${miss.length} รายการ (ไม่มี GFMIS ตรงยอด) — กรอกเองทีละรายการ</small>`:'');renderW()}
+function wManual(){const m=W.man;if(!m)return;const doc=prompt('เลขที่เอกสารขอเบิก (รายการนี้ยังไม่มีใน GFMIS)');if(!doc)return;const d=be(new Date().toISOString().slice(0,10));
+ stage({mode:'gov',d1:d,d2:d,ty:'MN',doc,vd:'',bk:'',rf:'',code:m.code,amt:m.a,wh:0,fn:0,fe:0,item:m.id});W.plan.push({o:P[P.length-1],src:'P',item:m.id});W.man=null;W.amt='';W.msg='<span class=ok>✓ เพิ่มเป็นรายการเบิกเอง</span>';renderW()}
+async function wImp(){await impFin('wf');if(P.length)W.step=2;renderW()}
+function wApply(){const ids=[...new Set(W.plan.map(p=>p.item))],ov=view().rows.filter(r=>!r.it.g&&wRem(r)<-.005&&(ids.includes(r.it.id)||P.some(x=>x.item==r.it.id)));
+ if(ov.length&&!confirm(`${ov.length} รายการเบิกเกินยอดตัดจ่าย (${ov.map(r=>r.it.name).slice(0,3).join(', ')}) ยืนยันต่อหรือไม่?`))return;
+ W.plan.forEach(p=>{p.o.item=p.item;const c=cd(p.o.code);if(c)S.map[c]=p.item});W.plan=[];save();render();
+ if(P.some(x=>!x.dup))commit();W.step=4;W.msg='';renderW()}
+function renderW(){const el=$('#wz');if(!el)return;const fy=fyOf(S.sel);let h=`<div class=row>${WS.map((s,i)=>`<button class="${W.step==i+1?'o':'g'}" onclick="wGo(${i+1})">${s}</button>`).join('')}</div>`;
+ if(!S.items.length)h+=`<div class=bad>ยังไม่มีข้อมูลตัดจ่ายของเดือน ${lbl(S.sel)} — ให้ฝกง.ศม./แผนกควบคุมงบฯ นำเข้าไฟล์ตัดจ่ายก่อน ${CL.role=='fin'?'':'<button onclick="tab(0)">ไปหน้านำเข้าตัดจ่าย</button>'}</div>`;
+ const nx=(b,n)=>`<div class=row>${b?`<button class=g onclick="wGo(${W.step-1})">◀ ย้อนกลับ</button>`:''}${n?`<button class=o onclick="wGo(${W.step+1})">ถัดไป ▶</button>`:''}</div>`;
+ if(W.step==1){const tl={};[...S.led.filter(l=>fyOf(lk(l))==fy),...P.filter(x=>!x.dup)].forEach(x=>{const k=String(x.d1).slice(0,7),o=tl[k]||(tl[k]={n:0,a:0,u:0,s:0});o.n++;o.a+=x.amt;if(!x.item)o.u++;if(P.includes(x))o.s++});
+  h+=`<b>ขั้นที่ 1: นำเข้าไฟล์เบิกเงินจาก GFMIS (เป็นสารตั้งต้นของฐานข้อมูลเบิก)</b><div class=row><input type=file id=wf multiple accept=".pdf,.xls,.xlsx,.csv,image/*"><button class=o onclick="wImp()">นำเข้าไฟล์ GFMIS</button></div><small>รายงานสรุปรายการเบิกจ่าย NAP_RPTW01 (PDF/Excel) — นำเข้าได้ทุกรอบ รายการที่เคยมีแล้วข้ามให้อัตโนมัติ ระบบจับคู่รหัสงบประมาณให้ทันที</small>`
+   +(Object.keys(tl).length?`<div class=wl><b>ไทม์ไลน์เบิกใน GFMIS ปีงบประมาณ ${fy}</b><table><tr><th>เดือนที่เบิก</th><th>รายการ</th><th>ขอเบิกรวม</th><th>ยังไม่จับคู่</th><th>รอยืนยัน</th></tr>${Object.keys(tl).sort().map(k=>{const o=tl[k];return`<tr><td>${lbl(k)}</td><td class=n>${o.n}</td><td class=n>${F(o.a)}</td><td class=n>${o.u?`<span class=bad>${o.u}</span>`:'0'}</td><td class=n>${o.s}</td></tr>`}).join('')}</table></div>`:'<small>ยังไม่มีข้อมูล GFMIS ในปีงบประมาณนี้</small>')+nx(0,1)}
+ if(W.step==2){const its=view().rows.filter(r=>!r.it.g&&(!W.unit||r.it.unit==W.unit)),pd=its.filter(r=>wRem(r)>.005).sort((a,b)=>wRem(b)-wRem(a));
+  h+=`<b>ขั้นที่ 2: หน่วยเบิกย่อยกรอกรหัสงบประมาณ + จำนวนเงิน → ระบบลิงก์ตัดเบิกจากตัดจ่ายอัตโนมัติ</b>
+  <div class=row><select onchange="W.unit=this.value;renderW()"><option value="">ทุกหน่วย</option>${UN.map(u=>`<option ${u==W.unit?'selected':''}>${u}</option>`).join('')}</select>กรองไทม์ไลน์ GFMIS: ตั้งแต่<input type=date value="${W.from}" onchange="wIn('from',this.value)">ถึง<input type=date value="${W.to}" onchange="wIn('to',this.value)"><button class=g onclick="W.from=W.to='';renderW()">ทั้งปี</button><button onclick="wAuto()">⚡ ลิงก์ทั้งหมดอัตโนมัติ (ยอดตรงพอดี)</button></div>
+  <div class=row><input list=wcodes size=30 placeholder="รหัสงบประมาณ" value="${W.code}" oninput="wIn('code',this.value)"><datalist id=wcodes>${its.flatMap(r=>(r.it.code||'').split(/[,;\s]+/).filter(Boolean).map(c=>`<option value="${c}">${r.it.name}</option>`)).join('')}</datalist><input size=14 placeholder="จำนวนเงิน" value="${W.amt}" oninput="wIn('amt',this.value)"><button class=o onclick="wLink()">🔗 ค้นหา GFMIS และลิงก์</button></div>
+  ${W.msg?`<div class=wl>${W.msg}${W.man?` <button onclick="wManual()">บันทึกเป็นรายการเบิกเอง</button>`:''}</div>`:''}
+  ${W.plan.length?`<div class=wl><b>ลิงก์แล้ว รอยืนยัน (${W.plan.length})</b><table><tr><th>วันที่เบิก</th><th>เอกสาร</th><th>ผู้ขาย</th><th>จำนวนเงิน</th><th>→ รายการงบประมาณ</th><th></th></tr>${W.plan.map((p,i)=>`<tr><td>${fd(p.o.d1)}</td><td>${p.o.doc}</td><td>${p.o.vd||''}</td><td class=n>${F(p.o.amt)}</td><td>${(byId(p.item)||{name:'?'}).name}</td><td><button class=g onclick="W.plan.splice(${i},1);renderW()">ยกเลิก</button></td></tr>`).join('')}</table></div>`:''}
+  <b>ตัดจ่ายที่รอเบิก${W.unit?' — '+W.unit:''} (${pd.length} รายการ)</b>${pd.length?`<table><tr><th>รายการ</th><th>รหัส</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ค้างเบิก</th><th></th></tr>${pd.map(r=>`<tr><td>${r.it.name}</td><td>${(r.it.code||'').split(/[,;\s]+/)[0]||'-'}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w+wAdd(r.it.id))}</td><td class=n>${F(wRem(r))}</td><td><button class=g onclick="W.code='${(r.it.code||'').split(/[,;\s]+/)[0]||''}';W.amt='${wRem(r)}';renderW()">กรอก</button></td></tr>`).join('')}</table>`:'<div class=ok>✓ ไม่มีตัดจ่ายค้างเบิก</div>'}`+nx(1,1)}
+ if(W.step==3){const ids=[...new Set([...W.plan.map(p=>p.item),...P.filter(x=>!x.dup&&x.item).map(x=>x.item)])],rs=view().rows.filter(r=>ids.includes(r.it.id)),un=P.filter(x=>!x.dup&&!x.item&&!W.plan.some(p=>p.o===x)).length;
+  h+=`<b>ขั้นที่ 3: ตรวจสอบก่อนยืนยัน (ค้างเบิกก่อน → หลังยืนยัน)</b>`+(rs.length?`<table><tr><th>รายการ</th><th>หน่วย</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>เบิกครั้งนี้</th><th>ค้างเบิกหลังยืนยัน</th><th></th></tr>${rs.map(r=>{const a=R(wAdd(r.it.id)),d=wRem(r);return`<tr><td>${r.it.name}</td><td>${r.it.unit}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(a)}</td><td class=n>${F(d)}</td><td>${Math.abs(d)<.005?'<span class=ok>✓ ดุลตัดจ่าย</span>':d>0?'<span class=bad>ยังค้างเบิก</span>':'<span class=bad>⚠ เบิกเกินตัดจ่าย</span>'}</td></tr>`}).join('')}</table>`:'<small>ยังไม่มีรายการที่จะบันทึก — ย้อนไปขั้นที่ 1–2</small>')
+   +(un?`<div class=bad>มี ${un} รายการ GFMIS ยังไม่จับคู่รายการงบ — จะบันทึกไว้เป็น "ยังไม่จับคู่" (ยังไม่นับยอดเบิก)</div>`:'')+`<div class=row><button class=g onclick="wGo(2)">◀ ย้อนกลับ</button><button class=o onclick="wApply()">✔ ยืนยันตัดเบิกและบันทึก</button></div>`}
+ if(W.step==4){const{rows,t,un}=view(),pd=rows.filter(r=>!r.it.g&&r.A>.005).sort((a,b)=>b.A-a.A),AL=S.alloc.filter(a=>fyOf(a.mk)==fy);
+  h+=`<b>ขั้นที่ 4: สรุปสถานะงบประมาณ เสนอ ฝกง.ศม. (ข้อมูลถึง ${lbl(S.sel)})</b><div class=wl>ตัดจ่ายรอเบิก <b class=${t.A>.005?'bad':'ok'}>${F(t.A)}</b> บาท จาก ${pd.length} รายการ — เป้าหมาย: เบิก = ตัดจ่าย</div>
+  <table><tr><th>หน่วย</th><th>จัดสรรสุทธิ (รวมเพิ่มระหว่างปี)</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ตัดจ่ายรอเบิก</th><th>% เบิก/ตัดจ่าย</th><th></th></tr>${[...un,t].map(r=>`<tr class="${r.it.T?'T':''}"><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.P)}</td></tr>`).join('')}</table>
+  ${AL.length?`<small>รับจัดสรรเพิ่มจาก สปช.ทบ. ปีงบประมาณ ${fy}: ${AL.length} ครั้ง รวม ${F(AL.reduce((s,a)=>s+a.amt,0))} บาท (ล่าสุด ${fd(AL.map(a=>a.d).sort().pop())})</small>`:''}
+  ${pd.length?`<b>ค้างเบิกสูงสุด</b><table><tr><th>รายการ</th><th>หน่วย</th><th>ค้างเบิก</th></tr>${pd.slice(0,10).map(r=>`<tr><td>${r.it.name}</td><td>${r.it.unit}</td><td class=n>${F(r.A)}</td></tr>`).join('')}</table>`:''}
+  <div class=row><button class=o onclick="exportPdf()">🖨 รายงาน PDF</button><button onclick="exportP()">📑 PowerPoint</button><button onclick="exportT()">⬇ ตารางที่ 1-3 (Excel)</button><button class=g onclick="W.step=1;renderW()">เริ่มรอบใหม่</button></div>`}
+ el.innerHTML=h}
+init();save();tab(3);gate();
 </script></body></html>
