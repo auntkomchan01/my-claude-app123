@@ -1,4 +1,5 @@
 <!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ระบบควบคุมงบประมาณ ศม.</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -18,7 +19,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 .bar{height:10px;background:#ddd;border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px;background:#2e6bd6}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}.chip{color:#fff;border-radius:10px;padding:1px 9px;font-size:13px;white-space:nowrap}.cg{background:#1e8e4e}.cr{background:#c0392b}button.stg{background:#1e8e4e}button.str{background:#c0392b}.ai{background:#fffbea;border:1px solid #f0d36b;border-radius:6px;padding:8px;margin:8px 0}.wl{background:#eef4ff;border-radius:6px;padding:8px;margin:6px 0}
 </style></head><body>
-<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><button onclick="exportPdf()">🖨 พรีเซนต์ PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
+<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
 <nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
@@ -349,7 +350,7 @@ async function syncNow(){if(!S.drive.fid||!CL.role||CL.busy)return;CL.busy=1;con
   throw Error('มีผู้อื่นบันทึกพร้อมกันหลายครั้ง — ลองซิงค์อีกครั้ง')}
  catch(e){ind('⚠ ซิงค์ไม่สำเร็จ: '+e.message);if(e.auth)$('#gb').classList.remove('hide')}finally{CL.busy=0}}
 const queueSync=()=>{if(S.drive.fid&&CL.role){CL.dirty++;clearTimeout(CL.t);CL.t=setTimeout(syncNow,1500)}};
-function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb),#rs,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
+function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb),#rs,#apl,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
 async function connect(){const fid=S.drive.fid;ind('⟳ กำลังเชื่อมต่อ Google Drive...');
  const[m,u]=await Promise.all([meta(fid),dfetch('https://www.googleapis.com/oauth2/v3/userinfo').then(r=>r.json())]),em=String(u.email||'').toLowerCase();
  if(!m.capabilities.canEdit)throw Error('บัญชี '+em+' มีสิทธิ์ดูอย่างเดียว — ให้เจ้าของแชร์ไฟล์เป็น "ผู้แก้ไข"');
@@ -369,52 +370,129 @@ async function login(){if(!S.drive.cid||!S.drive.fid){CL.role='admin';applyRole(
  if(!(CL.tok&&Date.now()<CL.exp-60000)){ind('🔐 กรุณาเข้าสู่ระบบ Google เพื่อโหลดข้อมูลล่าสุด');$('#gb').classList.remove('hide');return}
  try{await connect()}catch(e){ind('⚠ '+e.message);if(e.auth)$('#gb').classList.remove('hide')}}
 function gate(){const q=new URLSearchParams(location.search),f=q.get('fid'),c=q.get('cid');if(f||c){if(c)S.drive.cid=nm(c);if(f)S.drive.fid=nm(f);try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}history.replaceState(null,'',location.pathname)}login()}
-// ---- พรีเซนต์ (PDF / PowerPoint) ----
-const sn=n=>nm(n).replace(/^กลุ่มงบงาน?/,''),M=x=>R(x/1e6);
-function deck(sc){const {rows,t,un:uR}=view(),G=rows.filter(r=>r.it.g),I=rows.filter(r=>!r.it.g),fy=fyOf(S.sel),idx=(+S.sel.split('-')[1]+2)%12+1,exp=idx/12*100,L=led(),
- un=L.filter(l=>!l.item),ob=I.filter(r=>r.A>.005).sort((a,b)=>b.A-a.A),ov=I.filter(r=>r.A<-.005),zero=I.filter(r=>r.net>0&&!(r.F+r.G+r.H)).sort((a,b)=>b.net-a.net),
- bal=I.filter(r=>r.H>0&&Math.abs(r.A)<.005),gs=G.slice().sort((a,b)=>b.J-a.J),sh=`ปีงบประมาณ ${fy} · ข้อมูล ณ เดือน ${lbl(S.sel)} · ศูนย์การทหารม้า`;
- const ins=[`การใช้จ่ายรวม (ขอใช้+ผูกพัน+ตัดจ่าย) ${pc(t.J)} ของงบสุทธิ ณ เดือนที่ ${idx}/12 ของปีงบประมาณ (ตามสัดส่วนเวลาควรอยู่ราว ${pc(exp)}) → ${t.J>=exp?'เป็นไปตามแผนหรือเร็วกว่าแผน':'ช้ากว่าแผน ควรเร่งดำเนินการ'}`,
-  `ตัดจ่ายแล้ว ${F(t.H)} บาท การเงินเบิกแล้ว ${F(t.w)} บาท (${pc(t.P)} ของยอดตัดจ่าย) ค้างเบิก ${F(t.A)} บาท${t.A>.005?' — ควรเร่งเบิกให้สมดุล 100%':''}`,
-  `รายการที่เบิกสมดุลกับตัดจ่ายแล้ว ${bal.length} จาก ${I.filter(r=>r.H>0).length} รายการที่มีการตัดจ่าย`];
- if(ob.length)ins.push('ค้างเบิกสูงสุด: '+ob.slice(0,3).map(r=>`${r.it.name} (${F(r.A)})`).join(' / '));
- if(ov.length)ins.push(`⚠ เบิกเกินยอดตัดจ่าย ${ov.length} รายการ ควรตรวจสอบ: `+ov.slice(0,3).map(r=>r.it.name).join(' / '));
- if(un.length)ins.push(`⚠ มีรายการเบิก GFMIS ที่ยังไม่จับคู่รหัสงบประมาณ ${un.length} รายการ รวม ${F(un.reduce((a,l)=>a+l.amt,0))} บาท (ยังไม่นับในยอดเบิก)`);
- if(zero.length)ins.push('ยังไม่มีการใช้จ่ายเลย (จัดสรรสูงสุด): '+zero.slice(0,3).map(r=>`${r.it.name} (${F(r.net)})`).join(' / '));
- if(gs.length>1)ins.push(`กลุ่มงบที่ใช้จ่ายสูงสุด: ${sn(gs[0].it.name)} (${pc(gs[0].J)}) · ต่ำสุด: ${sn(gs.at(-1).it.name)} (${pc(gs.at(-1).J)})`);
- const mo=m=>{const q=L.filter(l=>l.mode==m),r=a=>[a.length,F(a.reduce((x,l)=>x+l.amt,0)),F(a.reduce((x,l)=>x+l.net,0))],c=q.filter(l=>l.d1.slice(0,7)==S.sel);return[...r(c),...r(q)]},
- mm=mons(fy).filter(k=>S.months[k]).map(k=>[k,view(k==S.sel?S.items:S.months[k].items,k).t]),
- S_=[{d:'a',k:'cover',title:'รายงานงบประมาณ ศูนย์การทหารม้า',sub:`${sh}\nแผนกควบคุมงบประมาณ (ตัดจ่าย) และ แผนกการเงิน (เบิกจ่าย)`},
- {d:'a',k:'kpi',title:'ภาพรวมงบประมาณ',cards:[['จัดสรรสุทธิ',F(t.net),'บาท'],['ตัดจ่าย',F(t.H),pc(t.net?t.H/t.net*100:0)+' ของงบสุทธิ'],['เบิกแล้ว (การเงิน)',F(t.w),pc(t.P)+' ของตัดจ่าย'],['ค้างเบิก',F(t.A),'ตัดจ่าย − เบิก'],['ขอใช้+ผูกพัน',F(t.F+t.G),''],['คงเหลือ',F(t.I),pc(t.net?t.I/t.net*100:0)]],
-  bars:[['ใช้จ่ายรวม (ขอใช้+ผูกพัน+ตัดจ่าย)',t.J,'#2e6bd6'],['ตัดจ่าย',t.net?t.H/t.net*100:0,'#1e8e4e'],['เบิกแล้ว / จัดสรรสุทธิ',t.M,'#e67e22'],['เบิกแล้ว / ตัดจ่าย (เป้าหมาย 100%)',t.P,'#8e44ad'],['สัดส่วนเวลาที่ผ่านไปของปีงบประมาณ',exp,'#7f8c8d']],note:ins[0]},
- {d:'b',k:'table',title:'แผนกควบคุมงบประมาณ — การตัดจ่ายรายกลุ่มงบ',head:['กลุ่มงบ','จัดสรรสุทธิ','ขอใช้','ผูกพัน','ตัดจ่าย','คงเหลือ','% ใช้จ่าย'],rows:[...G,t].map(r=>[r.it.T?'รวมทั้งสิ้น':sn(r.it.name),F(r.net),F(r.F),F(r.G),F(r.H),F(r.I),pc(r.J)])},
- {d:'f',k:'table',title:'แผนกการเงิน — เบิก เทียบ ตัดจ่าย รายกลุ่มงบ',head:['กลุ่มงบ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/ตัดจ่าย','% เบิก/จัดสรร'],rows:[...G,t].map(r=>[r.it.T?'รวมทั้งสิ้น':sn(r.it.name),F(r.H),F(r.w),F(r.A),pc(r.P),pc(r.M)])},
- {d:'a',k:'table',title:'สรุปรายหน่วย (ร้อยละ): ศม. / รร.ม.ศม. / ม.พัน.22 ศม.',head:['หน่วย','จัดสรรสุทธิ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% ใช้จ่าย','% เบิก/จัดสรร','% เบิก/ตัดจ่าย'],rows:[...uR,t].map(r=>[r.it.T?'รวมทั้งสิ้น':r.it.name,F(r.net),F(r.H),F(r.w),F(r.A),pc(r.J),pc(r.M),pc(r.P)])},
- {d:'f',k:'table',title:'การเบิกจาก GFMIS แยกประเภทการจ่าย',head:['ประเภทการจ่าย','เดือนนี้ (รายการ)','เดือนนี้ ขอเบิก','เดือนนี้ สุทธิ','สะสม (รายการ)','สะสม ขอเบิก','สะสม สุทธิ'],rows:[['จ่ายตรงผู้ขาย',...mo('direct')],['จ่ายผ่านส่วนราชการ',...mo('gov')]],note:un.length?`ยังไม่จับคู่ ${un.length} รายการ`:'จับคู่รหัสงบประมาณครบทุกรายการ'},
- {d:'f',k:'table',title:'รายการค้างเบิกสูงสุด 10 อันดับ',head:['รายการ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/ตัดจ่าย'],rows:ob.slice(0,10).map(r=>[r.it.name,F(r.H),F(r.w),F(r.A),pc(r.P)])},
- {d:'a',k:'chart',title:'แนวโน้มสะสมรายเดือน: ตัดจ่าย เทียบ เบิก (ล้านบาท)',cats:mm.map(x=>lbl(x[0])),series:[{name:'ตัดจ่าย',vals:mm.map(x=>M(x[1].H))},{name:'เบิกแล้ว',vals:mm.map(x=>M(x[1].w))}]},
- {d:'a',k:'text',title:'ข้อสังเกตและประเด็นสำคัญ (วิเคราะห์อัตโนมัติ)',b:ins}];
- return S_.filter(s=>sc=='a'||s.d=='a'||s.d==sc).filter(s=>s.k!='table'||s.rows.length)}
-async function exportP(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const sl=deck($('#rs').value),pp=new PptxGenJS(),ff='Tahoma',nv='1F3B63';pp.layout='LAYOUT_WIDE';
- sl.forEach(s=>{const o=pp.addSlide();
-  if(s.k=='cover'){o.background={color:nv};o.addText(s.title,{x:.6,y:2,w:12,h:1.2,fontSize:38,bold:true,color:'FFFFFF',fontFace:ff});o.addText(s.sub,{x:.6,y:3.4,w:12,h:1.4,fontSize:20,color:'DDE6F5',fontFace:ff,valign:'top'});return}
-  o.addText(s.title,{x:.5,y:.25,w:12.3,h:.7,fontSize:26,bold:true,color:nv,fontFace:ff});o.slideNumber={x:12.5,y:7.05,fontSize:10};
-  if(s.k=='kpi'){s.cards.forEach((c,i)=>{const x=.5+i*2.07;o.addShape(pp.ShapeType.roundRect,{x,y:1.1,w:1.95,h:1.5,fill:{color:'EAF0FA'},line:{color:'C9D6EE'}});o.addText(c[0],{x,y:1.15,w:1.95,h:.35,fontSize:12,align:'center',color:'555555',fontFace:ff});o.addText(c[1],{x,y:1.5,w:1.95,h:.5,fontSize:15,bold:true,align:'center',color:nv,fontFace:ff});o.addText(c[2],{x,y:2.05,w:1.95,h:.4,fontSize:10,align:'center',color:'777777',fontFace:ff})});
-   s.bars.forEach((b,i)=>{const y=3+i*.62;o.addText(b[0],{x:.5,y,w:4.6,h:.4,fontSize:13,fontFace:ff});o.addShape(pp.ShapeType.rect,{x:5.2,y:y+.05,w:6.2,h:.3,fill:{color:'E2E5EA'}});if(b[1]>0)o.addShape(pp.ShapeType.rect,{x:5.2,y:y+.05,w:6.2*Math.min(100,b[1])/100,h:.3,fill:{color:b[2].slice(1)}});o.addText(pc(b[1]),{x:11.5,y,w:1.4,h:.4,fontSize:13,bold:true,fontFace:ff})});
-   o.addText(s.note,{x:.5,y:6.3,w:12.3,h:.7,fontSize:13,italic:true,color:'555555',fontFace:ff})}
-  if(s.k=='table'){const w=s.head.length;o.addTable([s.head.map(x=>({text:x,options:{bold:true,fill:{color:'FFFFCC'},align:'center'}})),...s.rows.map((r,ri)=>r.map((v,i)=>({text:String(v),options:{align:i?'right':'left',bold:ri==s.rows.length-1&&s.head[0]=='กลุ่มงบ'}})))],{x:.4,y:1.1,w:12.5,fontSize:s.rows.length>9?11:13,fontFace:ff,border:{type:'solid',color:'BBBBBB',pt:.5},colW:[w>5?4.2:5,...Array(w-1).fill((12.5-(w>5?4.2:5))/(w-1))]});if(s.note)o.addText(s.note,{x:.5,y:6.4,w:12,h:.5,fontSize:13,italic:true,fontFace:ff})}
-  if(s.k=='chart')o.addChart(pp.charts.BAR,s.series.map(x=>({name:x.name,labels:s.cats,values:x.vals})),{x:.5,y:1.1,w:12.3,h:5.7,barDir:'col',showLegend:true,legendPos:'b',legendFontFace:ff,catAxisLabelFontFace:ff,valAxisLabelFontFace:ff,valAxisLabelFormatCode:'#,##0.0',showValue:true,dataLabelFontSize:9,dataLabelFormatCode:'#,##0.0',chartColors:['2E6BD6','E67E22']});
-  if(s.k=='text')o.addText(s.b.map(x=>({text:x,options:{bullet:true,breakLine:true}})),{x:.6,y:1.1,w:12.1,h:5.8,fontSize:16,fontFace:ff,valign:'top',paraSpaceAfter:9})});
- await pp.writeFile({fileName:`พรีเซนต์งบประมาณ_${S.sel}.pptx`})}
-function exportPdf(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const sl=deck($('#rs').value),cl=['#2e6bd6','#e67e22'];
- const b=sl.map(s=>{if(s.k=='cover')return`<section class=cv><h1>${s.title}</h1><p>${s.sub.replace(/\n/g,'<br>')}</p></section>`;let x=`<section><h2>${s.title}</h2>`;
-  if(s.k=='kpi')x+=`<div class=kp>${s.cards.map(c=>`<div><small>${c[0]}</small><b>${c[1]}</b><i>${c[2]}</i></div>`).join('')}</div>`+s.bars.map(r=>`<div class=br><span>${r[0]}</span><div><i style="width:${Math.min(100,r[1])}%;background:${r[2]}"></i></div><em>${pc(r[1])}</em></div>`).join('')+`<p class=nt>${s.note}</p>`;
-  if(s.k=='table')x+=`<table><tr>${s.head.map(c=>`<th>${c}</th>`).join('')}</tr>${s.rows.map((r,ri)=>`<tr${ri==s.rows.length-1&&s.head[0]=='กลุ่มงบ'?' class=tt':''}>${r.map((v,i)=>`<td${i?' class=n':''}>${v}</td>`).join('')}</tr>`).join('')}</table>${s.note?`<p class=nt>${s.note}</p>`:''}`;
-  if(s.k=='chart'){const mx=Math.max(1,...s.series.flatMap(v=>v.vals));x+=`<div class=ch>${s.cats.map((c,i)=>`<div class=cc><div class=bb>${s.series.map((v,j)=>`<i title="${v.vals[i]}" style="height:${v.vals[i]/mx*100}%;background:${cl[j]}"><u>${v.vals[i]}</u></i>`).join('')}</div><small>${c}</small></div>`).join('')}</div><p class=nt>${s.series.map((v,j)=>`<span style="color:${cl[j]}">■</span> ${v.name}`).join('  ')}</p>`}
-  if(s.k=='text')x+=`<ul>${s.b.map(v=>`<li>${v}</li>`).join('')}</ul>`;return x+'</section>'}).join('');
- const css=`@page{size:A4 landscape;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font:15px Tahoma,'Sarabun',sans-serif}section{width:297mm;height:209mm;box-sizing:border-box;padding:12mm 14mm;page-break-after:always;overflow:hidden}h2{color:#1f3b63;margin:0 0 10px;font-size:25px}.cv{background:#1f3b63;color:#fff;display:flex;flex-direction:column;justify-content:center}.cv h1{font-size:42px}.cv p{font-size:20px;color:#dde6f5}.kp{display:flex;gap:8px}.kp div{flex:1;background:#eaf0fa;border-radius:8px;padding:8px;text-align:center}.kp small,.kp i{display:block;color:#666;font-size:12px}.kp b{display:block;font-size:17px;color:#1f3b63}.br{display:flex;align-items:center;gap:8px;margin:12px 0}.br span{width:300px}.br div{flex:1;height:16px;background:#e2e5ea;border-radius:8px}.br div i{display:block;height:100%;border-radius:8px}.br em{width:80px;font-weight:700;font-style:normal}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #bbb;padding:4px 6px}th{background:#ffc}td.n{text-align:right}tr.tt td{background:#99f;font-weight:700}.nt{color:#555;font-style:italic}li{margin:10px 0;font-size:18px}.ch{display:flex;gap:6px;align-items:flex-end;height:125mm;border-bottom:2px solid #999}.cc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}.bb{display:flex;align-items:flex-end;gap:2px;width:100%;height:90%;justify-content:center}.bb i{width:40%;position:relative;min-height:1px}.bb u{position:absolute;top:-14px;left:-4px;font-size:9px;text-decoration:none}`;
- const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html lang=th><head><meta charset=utf-8><title>พรีเซนต์งบประมาณ_${S.sel}</title><style>${css}</style></head><body>${b}</body></html>`);d.close();
- setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();alert('ในหน้าต่างพิมพ์ เลือกปลายทาง "บันทึกเป็น PDF" (Save as PDF)')},500)}
+// ---- พรีเซนต์ (นำเสนอบนจอ / PDF / PowerPoint) : ออกแบบหน้าครั้งเดียว ใช้ร่วมกันทั้ง 3 แบบ ----
+const sn=n=>nm(n).replace(/^กลุ่มงบงาน?/,'');
+const CO={navy:'13233F',navy2:'1D3257',gold:'B08A4A',ink:'1F2933',mute:'667085',line:'E3E6EB',soft:'F5F6F8',track:'E6E9EE',green:'1E7A55',red:'B23A2E',white:'FFFFFF',pale:'C9D2E3'};
+const p1=x=>R(x).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%',
+ baht=x=>Math.abs(x)>=1e6?[F(x/1e6),'ล้านบาท']:[R(x).toLocaleString('en-US',{maximumFractionDigits:2}),'บาท'],bt=x=>baht(x).join(' '),
+ mil=x=>(x/1e6).toFixed(x&&Math.abs(x)<1e5?3:2),cut=(s,n)=>{const a=Array.from(String(s));return a.length>n?a.slice(0,n-1).join('')+'…':String(s)},
+ box=(x,y,w,h,fill,rad)=>({k:'r',x,y,w,h,fill,rad}),tx=(x,y,w,h,s,size,color,o={})=>({k:'t',x,y,w,h,s:String(s),size,color,...o});
+// แถบความก้าวหน้า พร้อมขีดเป้าหมาย
+function gauge(o,x,y,w,h,val,target,color){o.push(box(x,y,w,h,CO.track));if(val>0)o.push(box(x,y,w*Math.min(100,val)/100,h,color));
+ if(target!=null)o.push(box(x+w*target/100-.02,y-.08,.04,h+.16,CO.gold))}
+function deck(sc,appx){const {rows,t,un:uR}=view(),G=rows.filter(r=>r.it.g),I=rows.filter(r=>!r.it.g),fy=fyOf(S.sel),idx=(+S.sel.split('-')[1]+2)%12+1,
+ q=Math.ceil(idx/3),tg=TG['ภาพรวม'][q-1],qEnd=['ธ.ค.','มี.ค.','มิ.ย.','ก.ย.'][q-1],L=led(),un=L.filter(l=>!l.item),
+ ob=I.filter(r=>r.A>.005).sort((a,b)=>b.A-a.A),ov=I.filter(r=>r.A<-.005),zero=I.filter(r=>r.net>0&&!(r.F+r.G+r.H)),
+ isB=sc=='b',isF=sc=='f',dept=isB?'แผนกควบคุมงบประมาณ':isF?'แผนกการเงิน':'แผนกควบคุมงบประมาณ และ แผนกการเงิน',
+ gapJ=Math.max(0,t.net*tg[0]/100-(t.F+t.G+t.H)),gapM=Math.max(0,t.net*tg[1]/100-t.w),pages=[];
+ const page=(title,sub)=>{const o=[box(.6,.34,.7,.06,CO.gold),tx(.6,.5,12.1,.55,title,26,CO.navy,{b:1}),tx(.6,1.08,12.1,.34,sub,13,CO.mute),
+   box(.6,6.98,12.13,.012,CO.line),tx(.6,7.08,9,.26,`ศูนย์การทหารม้า   ปีงบประมาณ ${fy}   ข้อมูล ณ เดือน ${lbl(S.sel)}`,10,CO.mute),tx(11.73,7.08,1,.26,String(pages.length+1),10,CO.mute,{al:'right'})];pages.push(o);return o};
+ // 1 ปก
+ pages.push([box(0,0,13.333,7.5,CO.navy),box(0,6.2,13.333,1.3,CO.navy2),box(.9,1.7,1.2,.08,CO.gold),
+  tx(.9,2.05,11.5,.9,'สรุปสถานภาพงบประมาณ',44,CO.white,{b:1}),tx(.9,3.05,11.5,.6,`ศูนย์การทหารม้า  ประจำปีงบประมาณ พ.ศ. ${fy}`,24,CO.pale),
+  tx(.9,3.8,11.5,.45,`ข้อมูล ณ เดือน ${lbl(S.sel)}  (เดือนที่ ${idx} จาก 12)`,18,CO.gold),tx(.9,6.62,11.5,.45,dept,16,CO.pale)]);
+ // 2 สรุปภาพรวม
+ {const main=isF?t.M:t.J,mt=isF?tg[1]:tg[0],gap=isF?gapM:gapJ,word=isF?'เบิกจ่าย':'ใช้จ่าย';
+  const o=page(gap>0?`${word}แล้ว ${p1(main)} ต้องเพิ่มอีก ${bt(gap)} จึงถึงเป้าไตรมาส ${q}`:`${word}แล้ว ${p1(main)} ถึงเป้าหมายไตรมาส ${q} แล้ว`,
+   `เป้าหมาย ทบ. ณ สิ้นไตรมาส ${q} (สิ้นเดือน ${qEnd}): ใช้จ่าย ${tg[0]}%  เบิกจ่าย ${tg[1]}%`);
+  const k=[['งบจัดสรรสุทธิ',t.net,'วงเงินที่ได้รับ',CO.navy]];
+  if(!isF)k.push(['ขอใช้ + ผูกพัน',t.F+t.G,p1(t.net?(t.F+t.G)/t.net*100:0)+' ของงบสุทธิ',CO.navy]);
+  k.push(['ตัดจ่าย',t.H,p1(t.net?t.H/t.net*100:0)+' ของงบสุทธิ',CO.navy]);
+  if(!isB)k.push(['เบิกแล้ว (GFMIS)',t.w,p1(t.P)+' ของยอดตัดจ่าย',CO.navy]);
+  if(isF)k.push(['ค้างเบิก',t.A,'ตัดจ่าย ลบ เบิก',t.A>.005?CO.red:CO.green]);else k.push(['คงเหลือ',t.I,p1(t.net?t.I/t.net*100:0)+' ของงบสุทธิ',CO.navy]);
+  const n=k.length,gp=.18,w=(12.13-gp*(n-1))/n;
+  k.forEach((c,i)=>{const x=.6+i*(w+gp),[v,u]=baht(c[1]);o.push(box(x,1.65,w,2.1,CO.soft),box(x,1.65,w,.07,i?CO.pale:CO.navy),tx(x+.18,1.88,w-.3,.35,c[0],14,CO.mute),
+   tx(x+.18,2.3,w-.3,.6,v,v.length>9?24:30,c[3],{b:1}),tx(x+.18,2.9,w-.3,.3,u,13,CO.mute),tx(x+.18,3.32,w-.3,.3,c[2],12,CO.ink))});
+  const g=[];if(!isF)g.push(['ผลการใช้จ่าย (ขอใช้ + ผูกพัน + ตัดจ่าย)',t.J,tg[0]]);if(!isB)g.push(['ผลการเบิกจ่าย (เบิกแล้ว ต่อ งบสุทธิ)',t.M,tg[1]]);
+  g.forEach((a,i)=>{const y=4.2+i*1.3,ok=a[1]>=a[2]-.005,c=ok?CO.green:CO.red;o.push(tx(.6,y,7,.38,a[0],16,CO.ink,{b:1}),
+   tx(7.2,y,5.53,.38,ok?`ถึงเป้า ${a[2]}% แล้ว`:`เป้า ${a[2]}%  ยังขาด ${p1(a[2]-a[1])}`,14,c,{al:'right'}));gauge(o,.6,y+.55,10.6,.34,a[1],a[2],c);o.push(tx(11.35,y+.45,1.38,.55,p1(a[1]),24,c,{b:1,al:'right'}))});
+  o.push(box(.6,6.7,.05,.18,CO.gold),tx(.75,6.64,6,.3,'ขีดสีทอง = เป้าหมายของไตรมาส',11,CO.mute));}
+ // 3 รายกลุ่มงบ
+ if(G.length){let gs=G.slice().sort((a,b)=>b.net-a.net);if(gs.length>8){const rest=gs.slice(7),o={it:{name:`กลุ่มงบอื่น ๆ (${rest.length} กลุ่ม)`}};['net','F','G','H','w','I','A'].forEach(f=>o[f]=rest.reduce((a,r)=>a+r[f],0));o.J=o.net?(o.F+o.G+o.H)/o.net*100:0;o.M=o.net?o.w/o.net*100:0;gs=[...gs.slice(0,7),o]}
+  const cols=isF?[['ตัดจ่าย','H'],['เบิกแล้ว','w'],['ค้างเบิก','A']]:isB?[['จัดสรร','net'],['ตัดจ่าย','H'],['คงเหลือ','I']]:[['จัดสรร','net'],['ตัดจ่าย','H'],['เบิกแล้ว','w'],['คงเหลือ','I']];
+  const key=isF?'M':'J',mt=isF?tg[1]:tg[0],low=G.filter(r=>r[key]<mt-.005).length;
+  const o=page(low?`${low} จาก ${G.length} กลุ่มงบ ยังต่ำกว่าเป้าหมายไตรมาส ${q}`:`ทุกกลุ่มงบถึงเป้าหมายไตรมาส ${q} แล้ว`,`เรียงตามวงเงินจัดสรร   หน่วย: ล้านบาท   แถบแสดงร้อยละการ${isF?'เบิกจ่าย':'ใช้จ่าย'} (เป้า ${mt}%)`);
+  const cw=1.02,bx=3.95,xc=12.73-cols.length*cw,bw=xc-bx-1.1;
+  o.push(tx(.6,1.6,3,.3,'กลุ่มงบ',12,CO.mute),tx(bx,1.6,3,.3,isF?'% เบิกจ่าย':'% ใช้จ่าย',12,CO.mute));cols.forEach((c,i)=>o.push(tx(xc+i*cw,1.6,cw,.3,c[0],12,CO.mute,{al:'right'})));
+  o.push(box(.6,1.95,12.13,.02,CO.navy));const rh=Math.min(.62,4.9/(gs.length+1));
+  [...gs,t].forEach((r,j)=>{const y=2.02+j*rh,T=r===t,c=r[key]>=mt-.005?CO.green:CO.red;if(T)o.push(box(.6,y,12.13,rh,CO.soft));else o.push(box(.6,y+rh-.012,12.13,.01,CO.line));
+   o.push(tx(T?.72:.6,y,3.2,rh,T?'รวมทั้งสิ้น':cut(sn(r.it.name),34),13,CO.ink,{b:T,va:'middle'}));gauge(o,bx,y+rh/2-.09,bw,.18,r[key],mt,c);
+   o.push(tx(bx+bw+.1,y,.9,rh,p1(r[key]),13,c,{b:1,al:'right',va:'middle'}));cols.forEach((cc,i)=>o.push(tx(xc+i*cw,y,cw-(T?.05:0),rh,mil(r[cc[1]]),13,CO.ink,{b:T,al:'right',va:'middle'})))});}
+ // 4 รายหน่วย
+ {const us=uR.filter(r=>r.net||r.H||r.w);if(us.length){const key=isF?'M':'J',best=us.slice().sort((a,b)=>b[key]-a[key]);
+  const o=page(us.length>1?`${best[0].it.name} ${isF?'เบิกจ่าย':'ใช้จ่าย'}ได้สูงสุด ${p1(best[0][key])}  ต่ำสุดคือ ${best.at(-1).it.name} ${p1(best.at(-1)[key])}`:'ผลการดำเนินการรายหน่วย',`เปรียบเทียบรายหน่วยกับเป้าหมาย ทบ. ไตรมาส ${q}`);
+  const gp=.25,w=(12.13-gp*2)/3;
+  us.forEach((r,i)=>{const x=.6+i*(w+gp);o.push(box(x,1.65,w,5.1,CO.soft),box(x,1.65,w,.7,CO.navy),tx(x,1.65,w,.7,r.it.name,20,CO.white,{b:1,al:'center',va:'middle'}));
+   const m=[];if(!isF)m.push(['ใช้จ่าย',r.J,tg[0]]);if(!isB)m.push(['เบิกจ่าย',r.M,tg[1]]);
+   m.forEach((a,j)=>{const y=2.55+j*1.3,c=a[1]>=a[2]-.005?CO.green:CO.red;o.push(tx(x+.25,y,1.7,.5,a[0],14,CO.mute,{va:'bottom'}),tx(x+w-2.25,y,2,.55,p1(a[1]),30,c,{b:1,al:'right',va:'bottom'}));gauge(o,x+.25,y+.72,w-.5,.2,a[1],a[2],c)});
+   const d=[['จัดสรรสุทธิ',r.net],['ตัดจ่าย',r.H]];if(!isB)d.push(['เบิกแล้ว',r.w],['ค้างเบิก',r.A]);d.push(['คงเหลือ',r.I]);
+   const y0=m.length>1?5.1:4;d.forEach((a,j)=>{const y=y0+j*.31;o.push(tx(x+.25,y,1.5,.3,a[0],12,CO.mute),tx(x+1.6,y,w-1.85,.3,bt(a[1]),12,CO.ink,{al:'right'}))})})}}
+ // 5 ประเด็นติดตาม + ข้อเสนอ
+ {const useA=!isB&&ob.length,list=useA?ob.slice(0,5):I.filter(r=>r.I>.005).sort((a,b)=>b.I-a.I).slice(0,5),act=[],qd=`ภายในสิ้นเดือน ${qEnd}`;
+  if(!isF&&gapJ>0)act.push([`เร่งใช้จ่ายเพิ่ม ${bt(gapJ)}`,`ให้ถึงเป้า ${tg[0]}% ${qd}`]);
+  if(!isB&&ob.length)act.push([`เร่งเบิกยอดค้าง ${bt(ob.reduce((a,r)=>a+r.A,0))}`,`${ob.length} รายการ ให้ครบตามยอดตัดจ่าย`]);
+  else if(!isB&&gapM>0)act.push([`เร่งเบิกจ่ายเพิ่ม ${bt(gapM)}`,`ให้ถึงเป้า ${tg[1]}% ${qd}`]);
+  if(ov.length)act.push([`ตรวจสอบรายการเบิกเกินตัดจ่าย ${ov.length} รายการ`,cut(ov.map(r=>r.it.name).join(', '),48)]);
+  if(!isB&&un.length)act.push([`จับคู่รหัสงบประมาณ ${un.length} รายการ`,`ยอด ${bt(un.reduce((a,l)=>a+l.amt,0))} ยังไม่นับในยอดเบิก`]);
+  if(!isF&&zero.length)act.push([`ติดตามรายการที่ยังไม่ใช้จ่าย ${zero.length} รายการ`,`วงเงินรวม ${bt(zero.reduce((a,r)=>a+r.net,0))}`]);
+  if(!act.length)act.push(['รักษาระดับการดำเนินการตามแผน','ไม่พบรายการที่ต้องเร่งรัดเป็นพิเศษ']);
+  const o=page('เรื่องที่ขอให้หน่วยเร่งดำเนินการ','สรุปจากข้อมูลในระบบ เรียงตามความสำคัญ');
+  o.push(tx(.6,1.65,5.8,.4,useA?'ค้างเบิกสูงสุด 5 รายการ':'งบคงเหลือสูงสุด 5 รายการ',16,CO.navy,{b:1}),box(.6,2.12,5.8,.02,CO.navy));
+  list.forEach((r,j)=>{const y=2.22+j*.9;o.push(tx(.6,y,3.9,.78,cut(r.it.name,60),13,CO.ink,{va:'middle'}),tx(4.55,y,1.85,.78,bt(useA?r.A:r.I),14,useA?CO.red:CO.navy,{b:1,al:'right',va:'middle'}),box(.6,y+.84,5.8,.01,CO.line))});
+  act.slice(0,4).forEach((a,j)=>{const y=1.65+j*1.28;o.push(box(6.85,y,5.88,1.13,CO.soft),box(6.85,y,.62,1.13,j?CO.navy2:CO.gold),tx(6.85,y,.62,1.13,j+1,22,CO.white,{b:1,al:'center',va:'middle'}),
+   tx(7.65,y+.16,4.95,.42,a[0],16,CO.navy,{b:1}),tx(7.65,y+.62,4.95,.36,a[1],13,CO.mute))});}
+ // ภาคผนวก (เลือกแนบ)
+ if(appx){const table=(title,head,body,boldLast)=>{for(let i=0;i<body.length;i+=12){const part=body.slice(i,i+12),o=page('ภาคผนวก: '+title,'หน่วย: บาท'+(body.length>12?`   หน้า ${i/12+1}/${Math.ceil(body.length/12)}`:''));
+    o.push({k:'tb',x:.6,y:1.6,w:12.13,rh:.4,head,rows:part,last:boldLast&&i+12>=body.length})}};
+  const nmr=r=>r.it.T?'รวมทั้งสิ้น':sn(r.it.name),gr=[...G,t];
+  if(!isF)table('การตัดจ่ายรายกลุ่มงบ',['กลุ่มงบ','จัดสรรสุทธิ','ขอใช้','ผูกพัน','ตัดจ่าย','คงเหลือ','% ใช้จ่าย'],gr.map(r=>[nmr(r),F(r.net),F(r.F),F(r.G),F(r.H),F(r.I),pc(r.J)]),1);
+  if(!isB){table('การเบิกจ่ายรายกลุ่มงบ',['กลุ่มงบ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/ตัดจ่าย','% เบิก/จัดสรร'],gr.map(r=>[nmr(r),F(r.H),F(r.w),F(r.A),pc(r.P),pc(r.M)]),1);
+   const mo=m=>{const l=L.filter(x=>x.mode==m),r=a=>[String(a.length),F(a.reduce((s,x)=>s+x.amt,0)),F(a.reduce((s,x)=>s+x.net,0))];return[...r(l.filter(x=>lk(x)==S.sel)),...r(l)]};
+   table('การเบิกจาก GFMIS แยกประเภทการจ่าย',['ประเภทการจ่าย','เดือนนี้ (รายการ)','เดือนนี้ ขอเบิก','เดือนนี้ สุทธิ','สะสม (รายการ)','สะสม ขอเบิก','สะสม สุทธิ'],[['จ่ายตรงผู้ขาย',...mo('direct')],['จ่ายผ่านส่วนราชการ',...mo('gov')]]);
+   table('รายการค้างเบิกสูงสุด 10 อันดับ',['รายการ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/ตัดจ่าย'],ob.slice(0,10).map(r=>[cut(r.it.name,50),F(r.H),F(r.w),F(r.A),pc(r.P)]))}
+  const mm=mons(fy).filter(k=>S.months[k]&&k<=S.sel).map(k=>[k,view(k==S.sel?S.items:S.months[k].items,k).t]);
+  if(mm.length>1){const ser=isB?[['ตัดจ่าย','H',CO.navy]]:[['ตัดจ่าย','H',CO.navy],['เบิกแล้ว','w',CO.gold]],mx=Math.max(1,...mm.flatMap(m=>ser.map(s=>m[1][s[1]]))),o=page('ภาคผนวก: แนวโน้มสะสมรายเดือน','หน่วย: ล้านบาท'),sw=12.13/mm.length,bw=Math.min(.5,sw*.38);
+   mm.forEach((m,i)=>{const cx=.6+sw*i+sw/2;ser.forEach((s,j)=>{const v=m[1][s[1]],h=4.2*Math.max(0,v)/mx,x=cx-bw*ser.length/2+j*bw;if(h>0)o.push(box(x,6.1-h,bw-.04,h,s[2]));o.push(tx(x-.12,5.83-h,bw+.2,.25,mil(v),mm.length>8?8:10,CO.ink,{al:'center'}))});o.push(tx(cx-sw/2,6.18,sw,.3,lbl(m[0]),11,CO.mute,{al:'center'}))});
+   o.push(box(.6,6.1,12.13,.015,CO.mute));ser.forEach((s,j)=>o.push(box(10+j*1.4,1.18,.16,.16,s[2]),tx(10.22+j*1.4,1.11,1.1,.3,s[0],12,CO.ink)))}}
+ return pages}
+// ---- แสดงเป็น HTML (จอ + PDF) ----
+const PFONT="Sarabun,'TH Sarabun New',Tahoma,sans-serif",PFURL='https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap';
+function slideHtml(ops){const px=v=>(v*96).toFixed(1)+'px',pos=o=>`position:absolute;left:${px(o.x)};top:${px(o.y)};width:${px(o.w)};`;
+ return ops.map(o=>{if(o.k=='r')return`<div style="${pos(o)}height:${px(o.h)};background:#${o.fill}"></div>`;
+  if(o.k=='t')return`<div style="${pos(o)}height:${px(o.h)};display:flex;flex-direction:column;justify-content:${o.va=='middle'?'center':o.va=='bottom'?'flex-end':'flex-start'};text-align:${o.al||'left'};font-size:${o.size*96/72}px;line-height:1.25;color:#${o.color};font-weight:${o.b?700:400}"><div>${esc(o.s)}</div></div>`;
+  const first=o.head.length>5?3.4:4.6,cw=(o.w-first)/(o.head.length-1);
+  return`<table style="${pos(o)}border-collapse:collapse;table-layout:fixed;font-size:16px;color:#${CO.ink}"><colgroup><col style="width:${px(first)}">${o.head.slice(1).map(()=>`<col style="width:${px(cw)}">`).join('')}</colgroup>`+
+   [o.head,...o.rows].map((r,i)=>{const T=o.last&&i==o.rows.length;return`<tr style="height:${px(o.rh)};${i?`border-bottom:1px solid #${CO.line};`:`background:#${CO.navy};color:#fff;`}${T?`background:#${CO.soft};font-weight:700;`:''}">${r.map((v,j)=>`<td style="padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:${j?'right':'left'}">${esc(v)}</td>`).join('')}</tr>`}).join('')+'</table>'}).join('')}
+function getDeck(){if(!S.items.length){alert('ยังไม่มีข้อมูลเดือนนี้');return null}return deck($('#rs').value,$('#apx').checked)}
+// ---- นำเสนอเต็มจอ ----
+function present(){const sl=getDeck();if(!sl)return;let i=0;const v=document.createElement('div');v.tabIndex=0;
+ v.style.cssText='position:fixed;inset:0;z-index:999;background:#000;overflow:hidden;outline:0;cursor:pointer';
+ v.innerHTML=`<div style="position:absolute;left:50%;top:50%;width:1280px;height:720px;background:#fff;overflow:hidden;font-family:${PFONT}"></div><div style="position:absolute;right:10px;bottom:8px;display:flex;gap:6px;align-items:center;color:#aaa;font-size:13px"><button class="g" data-d="-1" aria-label="หน้าก่อน">◀</button><span></span><button class="g" data-d="1" aria-label="หน้าถัดไป">▶</button><button class="g" data-d="x">ปิด (Esc)</button></div>`;
+ const st=v.firstChild,n=v.lastChild.querySelector('span'),fit=()=>st.style.transform=`translate(-50%,-50%) scale(${Math.min(v.clientWidth/1280,v.clientHeight/720)})`,
+  go=k=>{i=Math.max(0,Math.min(sl.length-1,k));st.innerHTML=slideHtml(sl[i]);n.textContent=`${i+1} / ${sl.length}`},
+  close=()=>{removeEventListener('resize',fit);document.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',fs);v.remove();if(document.fullscreenElement)document.exitFullscreen()},
+  fs=()=>{if(!document.fullscreenElement)close();else fit()},
+  key=e=>{const k=e.key;if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k))go(i+1);else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k))go(i-1);else if(k=='Home')go(0);else if(k=='End')go(sl.length-1);else if(k=='Escape')close();else return;e.preventDefault()};
+ v.onclick=e=>{const d=e.target.dataset.d;if(d=='x')close();else go(i+(d?+d:1))};
+ document.body.appendChild(v);addEventListener('resize',fit);document.addEventListener('keydown',key);v.focus();go(0);fit();
+ if(v.requestFullscreen)v.requestFullscreen().then(()=>{document.addEventListener('fullscreenchange',fs);fit()}).catch(()=>{})}
+// ---- PDF (ผ่านหน้าต่างพิมพ์) ----
+function pdfDoc(sl){return`<!DOCTYPE html><html lang=th><head><meta charset=utf-8><title>พรีเซนต์งบประมาณ_${S.sel}</title><link rel=stylesheet href="${PFURL}"><style>@page{size:13.333in 7.5in;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;font-family:${PFONT}}section{position:relative;width:13.333in;height:7.49in;overflow:hidden;break-after:page}section:last-child{break-after:auto}</style></head><body>${sl.map(s=>`<section>${slideHtml(s)}</section>`).join('')}</body></html>`}
+function exportPdf(){const sl=getDeck();if(!sl)return;const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:1280px;height:720px;border:0';document.body.appendChild(f);const d=f.contentDocument;d.open();d.write(pdfDoc(sl));d.close();
+ setTimeout(async()=>{try{await d.fonts.ready}catch(e){}f.contentWindow.focus();f.contentWindow.print();alert('ในหน้าต่างพิมพ์ เลือกปลายทาง "บันทึกเป็น PDF" (Save as PDF)')},900)}
+// ---- PowerPoint (แก้ไขข้อความต่อได้) ----
+function buildPptx(sl){const pp=new PptxGenJS(),ff='Tahoma';pp.layout='LAYOUT_WIDE';
+ sl.forEach(ops=>{const s=pp.addSlide();ops.forEach(o=>{
+  if(o.k=='r')s.addShape(pp.ShapeType.rect,{x:o.x,y:o.y,w:o.w,h:o.h,fill:{color:o.fill},line:{type:'none'}});
+  else if(o.k=='t')s.addText(o.s,{x:o.x,y:o.y,w:o.w,h:o.h,fontSize:o.size,color:o.color,bold:!!o.b,align:o.al||'left',valign:o.va||'top',margin:0,fontFace:ff,isTextBox:true,fit:'shrink'});
+  else{const first=o.head.length>5?3.4:4.6,cw=(o.w-first)/(o.head.length-1),no={type:'none'},ln={type:'solid',color:CO.line,pt:1};
+   s.addTable([o.head,...o.rows].map((r,i)=>{const T=o.last&&i==o.rows.length;return r.map((v,j)=>({text:String(v),options:{align:j?'right':'left',bold:!i||T,color:i?CO.ink:CO.white,fill:{color:!i?CO.navy:T?CO.soft:CO.white},border:[no,no,ln,no]}}))}),
+    {x:o.x,y:o.y,w:o.w,colW:[first,...Array(o.head.length-1).fill(cw)],rowH:o.rh,fontSize:11,fontFace:ff,valign:'middle'})}})});
+ return pp}
+async function exportP(){const sl=getDeck();if(!sl)return;const pp=buildPptx(sl),name=`พรีเซนต์งบประมาณ_${S.sel}.pptx`;if(!window.JSZip)return pp.writeFile({fileName:name});
+ // ตัดรายการโฟลเดอร์ในไฟล์ออก เพื่อให้เปิดผ่าน Google Drive / คลาวด์ได้
+ const z=await JSZip.loadAsync(await pp.write({outputType:'arraybuffer'}));Object.keys(z.files).forEach(k=>{if(z.files[k].dir)delete z.files[k]});
+ const a=document.createElement('a');a.href=URL.createObjectURL(await z.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));a.download=name;a.click()}
 function bk(){stash();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)]));a.download='budget-backup.json';a.click()}
 function rs(){const f=$('#rf').files[0];if(!f)return;const r=new FileReader();r.onload=e=>{S=Object.assign(S,JSON.parse(e.target.result));init();save();render()};r.readAsText(f)}
 const SEED=[["ค่าตอบแทนพนักงานราชการ",2585013.33,0.0,0.0,0.0,0.0,861691.679999999],["เงินเพิ่มการครองชีพ",85740.0,0.0,0.0,0.0,0.0,36591.33],["เงิินสมทบกองทุนประกันสังคม",132621.0,0.0,0.0,0.0,0.0,44703.0],["เงินทดแทน",10443.0,0.0,0.0,0.0,0.0,0.0],["บุคลากรภาครัฐ",2813817.33,0.0,0.0,0.0,0.0,942986.009999999],["เบี้ยเลี้ยงพลทหาร (ศม.)",8367648.0,0.0,0.0,0.0,0.0,2764992.0],["เบี้ยเลี้ยงพลทหาร (รร.ม.ศม.)",8345664.0,0.0,0.0,0.0,0.0,2155680.0],["เบี้ยเลี้ยงพลทหาร (ม.พัน.22 ศม.)",1806240.0,0.0,0.0,0.0,0.0,569184.0],["เบี้ยเลี้ยง นนส. (รร.ม.ศม.)",1264800.0,0.0,0.0,0.0,0.0,548603.0],["ค่าตอบแทนรถประจำตำแหน่ง (ศม.)",648000.0,0.0,0.0,0.0,0.0,216000.0],["ค่าตอบแทนรถประจำตำแหน่ง (รร.ม.ศม.)",152400.0,0.0,0.0,0.0,0.0,50800.0],["ค่าจัดเลี้ยงทหารกองประจำการฯ (ศม.)",3620.0,0.0,0.0,0.0,0.0,0.0],["ค่าจัดเลี้ยงทหารกองประจำการฯ (รร.ม.ศม.)",2860.0,0.0,0.0,2840.0,0.0,0.0],["ค่าจัดเลี้ยงทหารกองประจำการฯ (ม.พัน.22 ศม.)",460.0,0.0,0.0,440.0,0.0,0.0],["ค่าอาหารและค่าพาหนะฯ (ศม.)",23530.0,0.0,0.0,0.0,0.0,19110.0],["ค่าอาหารและค่าพาหนะฯ (รร.ม.ศม.)",18590.0,0.0,0.0,0.0,0.0,18460.0],["ค่าอาหารและค่าพาหนะฯ (ม.พัน.22 ศม.)",2990.0,0.0,0.0,0.0,0.0,2860.0],["กลุ่มงบงานกำลังพลและกำลังพลสำรอง",20636802.0,0.0,0.0,3280.0,0.0,6345689.0],["ปฏิบัติการเกินกำลังปัจจุบัน",895440.0,0.0,0.0,0.0,0.0,0.0],["ติดต่อราชการและนำสาร (เบี้ยเลี้ยง) ศม.",93195.0,0.0,0.0,0.0,0.0,20880.0],["ติดต่อราชการและนำสาร (เบี้ยเลี้ยง) รร.ม.ศม.",29130.0,0.0,0.0,0.0,0.0,2880.0],["ติดต่อราชการและนำสาร (เบี้ยเลี้ยง) ม.พัน.22 ศม.",25830.0,0.0,0.0,0.0,0.0,0.0],["ติดต่อราชการและนำสาร (ค่าพาหนะ) ศม.",17552.0,0.0,0.0,0.0,0.0,4224.0],["ติดต่อราชการและนำสาร (ค่าพาหนะ) รร.ม.ศม.",8440.0,0.0,0.0,0.0,0.0,1028.0],["ติดต่อราชการและนำสาร (ค่าพาหนะ) ม.พัน.22 ศม.",670.0,0.0,0.0,0.0,0.0,0.0],["ค่าไฟฟ้า",5340462.0,0.0,0.0,0.0,0.0,0.0],["ค่าน้ำประปา",1904070.0,0.0,0.0,0.0,0.0,0.0],["ค่าโทรศัพท์ (ศม.)",69100.0,0.0,0.0,0.0,0.0,18874.8],["ค่าโทรศัพท์ (รร.ม.ศม.)",47400.0,0.0,0.0,0.0,0.0,0.0],["ค่าโทรศัพท์ (ม.พัน.22 ศม.)",8960.0,0.0,0.0,0.0,0.0,0.0],["ค่าไปรษณีย์",7500.0,0.0,0.0,0.0,0.0,1345.0],["ซ่อมบำรุงและรักษาครุภัณฑ์ 340 (ศม.)",41624.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงและรักษาครุภัณฑ์ 340 (รร.ม.ศม.)",14503.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงและรักษาครุภัณฑ์ 340 (ม.พัน.22 ศม.)",12071.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงและรักษาครุภัณฑ์ 350 (ศม.)",42065.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงและรักษาครุภัณฑ์ 350 (รร.ม.ศม.)",22892.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงและรักษาครุภัณฑ์ 350 (ม.พัน.22 ศม.)",11662.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงรักษาสิ่งก่อสร้างฯ 340 (ศม.)",31530.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงรักษาสิ่งก่อสร้างฯ 340 (รร.ม.ศม.)",11066.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงรักษาสิ่งก่อสร้างฯ 340 (ม.พัน.22 ศม.)",13474.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงรักษาสิ่งก่อสร้างฯ 350 (ศม.)",57129.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงรักษาสิ่งก่อสร้างฯ 350 (รร.ม.ศม.)",28362.0,0.0,0.0,0.0,0.0,0.0],["ซ่อมบำรุงรักษาสิ่งก่อสร้างฯ 350 (ม.พัน.22 ศม.)",13274.0,0.0,0.0,0.0,0.0,0.0],["ธุรการอื่น ๆ 340 (ศม.)",11030.0,0.0,0.0,0.0,0.0,0.0],["ธุรการอื่น ๆ 340 (รร.ม.ศม.)",8120.0,0.0,0.0,0.0,0.0,0.0],["ธุรการอื่น ๆ 340 (ม.พัน.22 ศม.)",5324.0,0.0,0.0,0.0,0.0,0.0],["ธุรการอื่น ๆ 350 (ศม.)",78895.0,0.0,0.0,0.0,0.0,0.0],["ธุรการอื่น ๆ 350 (รร.ม.ศม.)",63856.0,0.0,0.0,0.0,0.0,0.0],["ธุรการอื่น ๆ 350 (ม.พัน.22 ศม.)",30765.0,0.0,0.0,0.0,0.0,0.0],["บริหารทั่วไปของ ผบ.ศม. 340 (ศม.)",50000.0,0.0,0.0,0.0,0.0,0.0],["บริหารทั่วไปของ ผบ.ศม. 350 (ศม.)",100000.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานงบงานบริหารงานและบริหารหน่วย                ",9095391.0,0.0,0.0,0.0,0.0,49231.8],["หลักสูตร นนส.ทบ. 1 ปี 6 เดือน เหล่า ม. รุ่นที่ 29",84494.0,0.0,0.0,800.0,0.0,76782.0],["หลักสูตร นนส.ทบ. 1 ปี 6 เดือน เหล่า ม. รุ่นที่ 30",1639284.0,0.0,0.0,0.0,0.0,0.0],["หลักสูตร ชั้นนายพัน เหล่า ม. ปี 70",2636210.0,0.0,0.0,226550.0,639840.0,17200.0],["หลักสูตร ชั้นนายร้อย เหล่า ม. ปี 70",1744440.0,0.0,0.0,0.0,0.0,0.0],["หลักสูตร ชั้นนายร้อยทั่วไป เหล่า ม. (ผ่านสื่ออิเล็กทรอนิกส์) ปี 70   ",0.0,0.0,0.0,0.0,0.0,0.0],["หลักสูตร นายสิบอาวุโส เหล่า ม. รุ่นที่ 1 ปี 70",1671580.0,0.0,0.0,0.0,0.0,0.0],["หลักสูตร นายสิบอาวุโส เหล่า ม. รุ่นที่ 2 ปี 70",1835580.0,0.0,0.0,0.0,0.0,0.0],["หลักสูตร นายสิบชั้นต้น เหล่า ม. รุ่นที่ 1 ปี 70",1191160.0,0.0,0.0,0.0,0.0,0.0],["หลักสูตร นายสิบชั้นต้น เหล่า ม. รุ่นที่ 2 ปี 70",0.0,0.0,0.0,0.0,0.0,0.0],["รายการจัดการสาธิต บรรยายและการนำชมกิจการ ",387085.0,0.0,0.0,387085.0,0.0,0.0],["รายการจัดทำเอกสารวิวัฒนาการทางทหารม้า ",104751.0,0.0,0.0,0.0,0.0,0.0],["รายการสนับสนุนการฝึกอบรมและศึกษาประจำปี",380000.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานการฝึกอบรมและการศึกษาทางทหาร",11674584.0,0.0,0.0,614435.0,639840.0,93982.0],["เคลื่อนย้ายสนับสนุนการฝึกตามวงรอบประจำปี",198720.0,0.0,0.0,0.0,0.0,0.0],["การพิพิธภัณฑ์ทหาร",26244.0,0.0,0.0,0.0,0.0,0.0],["การดำเนินงานห้องสมุด",60000.0,0.0,0.0,0.0,0.0,0.0],["ทดสอบอัตรา ทบ.",27720.0,0.0,0.0,0.0,0.0,0.0],["ฝึกครูทหารใหม่และ ส.ต.กองประจำการ",12000.0,0.0,0.0,0.0,0.0,0.0],["ฝึกทหารใหม่เบื้องต้นทั่วไป",99480.0,0.0,0.0,0.0,15640.0,0.0],["ฝึกทหารใหม่เฉพาะหน้าที่",8000.0,0.0,0.0,0.0,0.0,0.0],["ฝึกเป็นหน่วยกองร้อย",541256.0,0.0,0.0,0.0,0.0,0.0],["จัดหาเครื่องช่วยฝึกสนามยิงปืนฯ",50000.0,0.0,0.0,3000.0,0.0,0.0],["จัดหาเครื่องช่วยฝึกสิ้นเปลืองฯ",5000.0,0.0,0.0,0.0,0.0,0.0],["ตรวจการฝึกและประเมินผลการฝึกฯ",328900.0,0.0,0.0,0.0,108800.0,0.0],["กลุ่มงบงานยุทธการ การฝึก และวิจัย",1357320.0,0.0,0.0,3000.0,124440.0,0.0],["ดำเนินกิจกรรมจิตอาสาและสนับสนุนโครงการจิตอาสาฯ",10820.0,0.0,0.0,0.0,0.0,0.0],["ชุดปฏิบัติการกิจการพลเรือนเพื่อเทิดทูนฯ",130000.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานการเทิดทูนสถาบันหลักของชาติ",140820.0,0.0,0.0,0.0,0.0,0.0],["ชุดปฏิบัติการกิจการพลเรือน ฯ",65000.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานกิจการพลเรือน",65000.0,0.0,0.0,0.0,0.0,0.0],["ค่ามหรสพพิธีต้อนรับฯ (กรม.นร.)",2900.0,0.0,0.0,2900.0,0.0,0.0],["ค่ามหรสพพิธีต้อนรับฯ (ขี่ม้า)",2900.0,0.0,0.0,1450.0,0.0,0.0],["ค่ามหรสพพิธีต้อนรับฯ กบร.ศม. (พัน.บร.ฯ)",2900.0,0.0,0.0,0.0,0.0,0.0],["ค่ามหรสพพิธีต้อนรับฯ (ผสว.ศม.)",2900.0,0.0,0.0,1450.0,0.0,0.0],["ค่ามหรสพพิธีต้อนรับฯ (ม.พัน.22 ศม.)",2900.0,0.0,0.0,1450.0,0.0,0.0],["ค่ามหรสพพิธีต้อนรับ นร.และประดับเครื่องหมาย",10000.0,0.0,0.0,10000.0,0.0,0.0],["รายการจัดหาอุปกรณ์กีฬาและเครื่องแต่งกาย (ฮอกกี้)",0.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานบริการและสวัสดิการ",24500.0,0.0,0.0,17250.0,0.0,0.0],["จัดหา สป.3 (ศม.)",381120.0,0.0,0.0,0.0,26900.0,26900.0],["จัดหา สป.3 (รร.ม.ศม.)",204960.0,0.0,0.0,0.0,0.0,27000.0],["จัดหาแบบพิมพ์ ทบ.",400000.0,0.0,0.0,400000.0,0.0,0.0],["ค่าพูดโทรศัพท์ทางไกลต่างประเทศ",10000.0,0.0,0.0,0.0,0.0,0.0],["จัดหาเครื่องประกอบเครื่องแต่งกายฯ",931805.0,0.0,0.0,100980.0,0.0,0.0],["จ้างซ่อมยานพาหนะสาย ขสฯ",0.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานส่งกำลังและซ่อมบำรุงยุทโธปกรณ์",1927885.0,0.0,0.0,500980.0,26900.0,53900.0],["ค่่าตอบแทน",37700.0,0.0,0.0,0.0,0.0,0.0],["ค่าสาธารณูปโภค",8667.0,0.0,0.0,0.0,0.0,0.0],["ค่าใช้สอยอื่น ๆ",1000.0,0.0,0.0,0.0,0.0,0.0],["ค่าวัสดุ",22783.0,0.0,0.0,0.0,0.0,0.0],["กลุ่มงบงานการศึกษาทั่วไป",70150.0,0.0,0.0,0.0,0.0,0.0],["สร้างเครือข่ายเยาวชนในการศึกษาฯ",15000.0,0.0,0.0,6000.0,0.0,0.0],["กลุ่มงบงานการพิทักษ์์สถาบันหลักของชาติ",15000.0,0.0,0.0,6000.0,0.0,0.0]];
