@@ -40,6 +40,11 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="row"><select id="m_mode"><option value="gov">จ่ายผ่านส่วนราชการ</option><option value="direct">จ่ายตรงผู้ขาย</option></select>
 บันทึก<input type="date" id="m_d1"> ผ่านรายการ<input type="date" id="m_d2"><input id="m_ty" size="4" placeholder="ประเภท" value="KL"><input id="m_doc" size="12" placeholder="เลขที่เอกสาร"><input id="m_vd" size="22" placeholder="ผู้ขาย"><input id="m_bk" size="12" placeholder="บัญชีธนาคาร"><input id="m_rf" size="12" placeholder="การอ้างอิง"></div>
 <div class="row"><select id="m_un" onchange="fillIt(1)"><option value="">เลือกหน่วย (ทั้งหมด)</option><option>ศม.</option><option>รร.ม.ศม.</option><option>ม.พัน.22 ศม.</option></select><select id="m_it" onchange="onIt()"></select><input id="m_cd" size="26" placeholder="รหัสงบประมาณ"><input id="m_am" size="12" placeholder="จำนวนเงินขอเบิก"><input id="m_wh" size="9" placeholder="ภาษี ณ ที่จ่าย"><input id="m_fn" size="8" placeholder="ค่าปรับ"><input id="m_fe" size="8" placeholder="ค่าธรรมเนียม"><button onclick="addMan()">+ เพิ่ม</button></div><div id="m_hint"></div>
+<div style="background:#eef4ff;border-radius:6px;padding:8px;margin:8px 0">
+<div class="row"><b>⬆ อัพโหลดจากไฟล์ Excel</b><label>อัพเข้าเดือน <select id="xu_m" onchange="XU&&xuParse()"></select></label><label>ประเภท (ถ้าไฟล์ไม่ระบุ) <select id="xu_md" onchange="XU&&xuParse()"><option value="gov">จ่ายผ่านส่วนราชการ</option><option value="direct">จ่ายตรงผู้ขาย</option></select></label></div>
+<div class="row"><input type="file" id="xu_f" accept=".xlsx,.xls,.csv" onchange="xuRead()"><button class="o" onclick="xuRead()">ตรวจสอบข้อมูล</button><button class="g" onclick="xuTemplate()">⬇ แบบฟอร์ม Excel</button></div>
+<small>เลือกเดือน → เลือกไฟล์ → ระบบกรองและจับคู่ให้ → ตรวจสอบ → กดอัพข้อมูล (ยังไม่บันทึกจนกว่าจะกดยืนยัน)</small>
+<div id="xu_pv"></div></div>
 <div id="pend"></div></div>
 <div class="card"><b>สรุปผลเบิกจ่ายรายหน่วย (ร้อยละ) — ศม. / รร.ม.ศม. / ม.พัน.22 ศม.</b> <small>สะสมตลอดปีงบประมาณถึงเดือนที่เลือก</small><div class="row" style="background:#eef4ff;padding:6px;border-radius:6px"><b>⟳ อัพเดทผลเบิกรอบนี้</b><input type="file" id="fu" multiple accept=".pdf,.xls,.xlsx,.csv,image/*">ลิ้งกับข้อมูลงบประมาณเดือน <select id="um"></select><label><input type="checkbox" id="uauto" checked> บันทึกรายการที่จับคู่ได้อัตโนมัติ</label><button class="o" onclick="impUnit()">นำเข้า PDF และลิ้งอัตโนมัติ</button></div><small>นำเข้ารายงาน GFMIS (NAP_RPTW01) ได้ทุกรอบ รายการที่เคยบันทึกแล้วจะข้ามให้อัตโนมัติ · รายการเบิกจะนับเข้าเดือนที่เลือกลิ้ง แล้วจับคู่กับรายการตัดจ่ายตามรหัสงบประมาณ</small><div id="ust"></div><div id="un"></div>
 <div class="row"><b>ตารางที่ 2 และ 3 (Excel)</b><input id="s_rank" placeholder="ยศ เช่น พ.ท." size="7" onchange="S.sign.rank=this.value;save()"><input id="s_name" placeholder="ชื่อ-สกุล (ไม่ต้องใส่ยศ)" size="22" onchange="S.sign.name=this.value;save()"><input id="s_pos" placeholder="ตำแหน่ง/แผนก" size="22" onchange="S.sign.pos=this.value;save()"><input id="s_date" placeholder="วันที่ เช่น 8 ธ.ค. 69" size="14" onchange="S.sign.date=this.value;save()"><button class="o" onclick="exportT()">⬇ ออกตารางที่ 1-3 (Excel)</button></div></div>
@@ -124,7 +129,7 @@ function render(){selbar();$('#gk').value=S.key;$('#dc').value=S.drive.cid||'';$
   h+=`<tr class="${it.g?'G':''}"><td align=center>${it.g?'':i}</td><td>${it.name}</td><td>${it.g?'':`<input style="text-align:left;width:190px" value="${it.code||''}" onchange="ed('${it.id}','code',this.value)">`}</td><td>${it.g?'':`<select onchange="ed('${it.id}','unit',this.value)">${UN.map(u=>`<option ${u==it.unit?'selected':''}>${u}</option>`).join('')}</select>`}</td>${['C','D','E','F','G','H'].map(c).join('')}<td class=n>${F(r.I)}</td><td class=n>${pc(r.J)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td>${it.g?'':`<input style="text-align:left" value="${it.note||''}" onchange="ed('${it.id}','note',this.value)">`}</td></tr>`});
  h+=`<tr class=T><td colspan=4>รวมทั้งสิ้น</td>${['C','D','E','F','G','H','I'].map(k=>`<td class=n>${F(t[k])}</td>`).join('')}<td class=n>${pc(t.J)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td></td></tr></table>`;$('#tb').innerHTML=S.items.length?h:'';
  const its=ref(),opt=v=>`<option value="">-- เลือกรายการงบประมาณ --</option>`+its.map(a=>`<option value="${a.id}" ${a.id==v?'selected':''}>${a.name}</option>`).join('');
- fillIt();
+ fillIt();xuMonths();
  if(!$('#m_d1').value)$('#m_d1').value=$('#m_d2').value=new Date().toISOString().slice(0,10);
  const mn=x=>x.mode=='direct'?'จ่ายตรงผู้ขาย':'จ่ายผ่านส่วนราชการ';
  let p=`<table><tr><th>สถานะ</th><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>ขอเบิก</th><th>สุทธิ</th><th>จับคู่รายการงบประมาณ</th><th></th></tr>`;
@@ -152,6 +157,63 @@ function fill(id,a){const o=byId(id);$('#m_un').value='';fillIt(1);$('#m_it').va
 function commit(){const ok=P.filter(x=>!x.dup);if(!ok.length)return alert('ไม่มีรายการใหม่ให้บันทึก');const un=ok.filter(x=>!x.item).length;
  if(un&&!confirm(`มี ${un} รายการยังไม่จับคู่ จะบันทึกไว้เป็น "ยังไม่จับคู่" (ยังไม่นับในยอดเบิก) ต่อหรือไม่?`))return;
  ok.forEach(x=>{const{dup,...e}=x;if(e.item&&$('#rem').checked&&e.code)S.map[e.code]=e.item;S.led.push({...e,id:U()})});P=[];save();render();alert(`บันทึกแล้ว ${ok.length} รายการ`)}
+// ---- อัพโหลดรายการเบิกจาก Excel: เลือกเดือน → กรองอัตโนมัติ → ตรวจสอบ → ยืนยันอัพข้อมูล ----
+let XU=null;
+const XC=[['d1','วันที่บันทึก'],['d2','วันที่ผ่านรายการ'],['mode','ประเภทการเบิก'],['doc','เลขที่เอกสาร'],['code','รหัสงบประมาณ'],['name','รายการ'],['unit','หน่วย'],['amt','จำนวนเงินขอเบิก'],['wh','ภาษีหัก ณ ที่จ่าย'],['fn','ค่าปรับ'],['fe','ค่าธรรมเนียม'],['net','ยอดสุทธิ'],['ty','ประเภทเอกสาร'],['vd','ผู้ขาย'],['bk','บัญชีธนาคาร'],['rf','การอ้างอิง']],
+ XRE=[['d2',/ผ่านรายการ/],['mode',/ประเภท.*(จ่าย|เบิก)|วิธี.*จ่าย/],['d1',/วันที่|^ว\.?ด\.?ป/],['net',/สุทธิ/],['wh',/ภาษี/],['fn',/ค่าปรับ|^ปรับ/],['fe',/ธรรมเนียม/],['amt',/ขอเบิก|จำนวนเงิน|ยอดเบิก|ยอดเงิน|^จำนวน|^เบิก/],['doc',/เลขที่.*เอกสาร|เลขเอกสาร|เลขที่ฎีกา|^เอกสาร|^เลขที่/],['rf',/อ้างอิง/],['code',/รหัสงบ|รหัสงปม|^รหัส$/],['vd',/ผู้ขาย|ผู้รับเงิน|เจ้าหนี้/],['bk',/บัญชี/],['unit',/^หน่วย/],['ty',/^ประเภท/],['name',/รายการ|กิจกรรม|แผนงาน/]];
+const xuMap=row=>{const m={},used=new Set();XRE.forEach(([k,re])=>{const i=row.findIndex((c,i)=>!used.has(i)&&re.test(nm(c)));if(i>=0){m[k]=i;used.add(i)}});return m};
+const xuDate=v=>{if(typeof v=='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10),y=+d.slice(0,4);return(y<2400?y+543:y)+d.slice(4)}
+ const s=nm(v);let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/),y,mo,d;
+ if(m)[,y,mo,d]=m;else if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/))[,d,mo,y]=m;else return'';
+ y=+y;if(y<100)y+=y>=43?2500:2000;if(y<2400)y+=543;return mo>=1&&mo<=12&&d>=1&&d<=31?`${y}-${p2(mo)}-${p2(d)}`:''};
+const xuItems=k=>((k==S.sel&&S.items.length)?S.items:S.months[k]&&S.months[k].items.length?S.months[k].items:provItems(k)).filter(a=>!a.g);
+// จับคู่รายการ: รหัสงบประมาณก่อน แล้วจึงชื่อรายการ (ถ้าตรงหลายรายการจะไม่เดา)
+function xuFind(its,code,name,unit){if(code){const id=S.map[code];if(id&&its.some(a=>a.id==id))return id;const m=its.filter(a=>String(a.code||'').split(/[,;\s]+/).some(c=>cd(c)==code));if(m.length==1)return m[0].id}
+ if(name){const m=its.filter(a=>nm(a.name)==name&&(!unit||a.unit==unit));if(m.length==1)return m[0].id}return''}
+const xuKey=x=>x.doc||x.rf?dk(x):[x.code,x.item,x.d1,R(x.amt)].join('|');
+function xuMonths(){const e=$('#xu_m');if(!e)return;const v=e.dataset.fy==String(fyOf(S.sel))&&e.dataset.sel==S.sel?e.value:S.sel;e.dataset.fy=fyOf(S.sel);e.dataset.sel=S.sel;
+ e.innerHTML=mons(fyOf(S.sel)).map(k=>`<option value="${k}" ${k==v?'selected':''}>${lbl(k)}${S.months[k]?'':' (รอตัดจ่าย)'}</option>`).join('')}
+async function xuRead(){const f=$('#xu_f').files[0];if(!f)return alert('เลือกไฟล์ Excel ก่อน');
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',raw:/\.csv$/i.test(f.name),codepage:65001});
+  const sheets=wb.SheetNames.map(n=>({n,g:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''})}));XU={file:f.name,sheets,si:0};
+  // เลือกชีต/แถวหัวตารางที่ตรงที่สุด
+  let best=0;sheets.forEach((s,si)=>s.g.slice(0,30).forEach((r,hi)=>{const m=xuMap(r),n=Object.keys(m).length;if(('amt'in m||'net'in m)&&n>best){best=n;XU.si=si;XU.hi=hi;XU.map=m}}));
+  if(best<2){XU.hi=0;XU.map=xuMap(sheets[0].g[0]||[])}xuParse()}catch(e){XU=null;$('#xu_pv').innerHTML=`<div class=bad>อ่านไฟล์ไม่ได้: ${esc(e.message)}</div>`}}
+function xuParse(){const k=$('#xu_m').value,g=XU.sheets[XU.si].g,m=XU.map,its=xuItems(k),defMode=/จ่ายตรง/.test(XU.file+JSON.stringify(g.slice(0,XU.hi)))?'direct':$('#xu_md').value,today=be(new Date().toISOString().slice(0,10));
+ XU.k=k;XU.rows=[];XU.skip={total:0,amt:0,ref:0};const seen=new Set(S.led.map(xuKey));
+ g.slice(XU.hi+1).forEach((r,i)=>{if(!r.some(c=>nm(c)))return;const v=key=>m[key]==null?'':r[m[key]],t=key=>nm(v(key));
+  if(r.slice(0,6).some(c=>/^(รวม|ยอดรวม)/.test(nm(c)))){XU.skip.total++;return}
+  const wh=Math.abs(N(v('wh'))),fn=Math.abs(N(v('fn'))),fe=Math.abs(N(v('fe'))),net0=N(v('net')),amt=N(v('amt'))||(net0?R(net0+wh+fn+fe):0);if(!amt){XU.skip.amt++;return}
+  const code=cd(v('code')),name=t('name'),doc=t('doc'),rf=t('rf');if(!code&&!name&&!doc){XU.skip.ref++;return}
+  const unit=t('unit'),item=xuFind(its,code,name,unit),d1=xuDate(v('d1'))||xuDate(v('d2')),md=t('mode');
+  const x={row:XU.hi+i+2,mk:k,mode:md?(/ผู้ขาย|ตรง|direct/i.test(md)?'direct':'gov'):defMode,d1:d1||today,d2:xuDate(v('d2'))||d1||today,noDate:!d1,ty:t('ty'),doc,vd:t('vd'),bk:t('bk'),rf,code,name,amt,wh,fn,fe,net:net0||R(amt-wh-fn-fe),item};
+  const key=xuKey(x);x.dup=seen.has(key);seen.add(key);x.on=!x.dup;XU.rows.push(x)});
+ xuRender()}
+function xuRender(){if(!XU)return;const g=XU.sheets[XU.si].g,H=g[XU.hi]||[],its=xuItems(XU.k),rows=XU.rows,on=rows.filter(x=>x.on),
+  left={};view(XU.k==S.sel&&S.items.length?S.items:S.months[XU.k]?S.months[XU.k].items:provItems(XU.k),XU.k).rows.forEach(r=>{if(!r.it.g)left[r.it.id]=r.A});
+ const bad=x=>x.amt>0&&x.amt-x.wh-x.fn-x.fe<-.005,
+  status=x=>{if(bad(x))return'<span class=bad>ยอดหักเกินยอดขอเบิก</span>';if(x.dup)return'<span class=bad>ซ้ำ</span>';if(!x.item)return'<span class=bad>ยังไม่จับคู่</span>';
+   let over=false;if(x.on){left[x.item]=R((left[x.item]||0)-x.amt);over=left[x.item]<-.005}return over?'<span class=bad>⚠ เบิกเกินตัดจ่าย</span>':'<span class=ok>พร้อมอัพ</span>'};
+ const opts=v=>'<option value="">-- ยังไม่จับคู่ --</option>'+its.map(a=>`<option value="${a.id}" ${a.id==v?'selected':''}>${a.unit?'['+esc(a.unit)+'] ':''}${esc(a.name)}</option>`).join('');
+ const colSel=([key,t])=>`<label style="display:flex;flex-direction:column;font-size:12px">${t}<select onchange="XU.map['${key}']=this.value===''?null:+this.value;xuParse()"><option value="">- ไม่ใช้ -</option>${H.map((c,i)=>`<option value=${i} ${XU.map[key]===i?'selected':''}>${esc(nm(c)||'คอลัมน์ '+(i+1))}</option>`).join('')}</select></label>`;
+ const found=XC.filter(([key])=>XU.map[key]!=null).length;
+ $('#xu_pv').innerHTML=`<div class=wl style="border-left:6px solid #2f6bd8"><b>ตรวจสอบก่อนอัพข้อมูล — ${esc(XU.file)} → เดือน ${lbl(XU.k)}</b>
+ <div class=row>อ่านได้ <b>${rows.length}</b> รายการ · จับคู่แล้ว ${rows.filter(x=>x.item).length} · ยังไม่จับคู่ ${rows.filter(x=>!x.item).length} · ซ้ำ ${rows.filter(x=>x.dup).length}
+  <small>กรองออก: แถวรวม ${XU.skip.total} · ไม่มียอดเงิน ${XU.skip.amt} · ไม่มีรหัส/รายการ/เอกสาร ${XU.skip.ref}</small></div>
+ <details ${rows.length&&found>2?'':'open'}><summary>การจับคู่คอลัมน์ (พบ ${found} คอลัมน์ — แก้ไขได้หากไม่ตรง)</summary><div class=row>
+  ${XU.sheets.length>1?`<label>ชีต <select onchange="XU.si=+this.value;XU.hi=0;XU.map=xuMap(XU.sheets[XU.si].g[0]||[]);xuParse()">${XU.sheets.map((s,i)=>`<option value=${i} ${i==XU.si?'selected':''}>${esc(s.n)}</option>`).join('')}</select></label>`:''}
+  <label>แถวหัวตาราง <input type=number min=1 value=${XU.hi+1} style="width:70px" onchange="XU.hi=Math.max(0,this.value-1);XU.map=xuMap(XU.sheets[XU.si].g[XU.hi]||[]);xuParse()"></label></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px">${XC.map(colSel).join('')}</div></details>
+ ${rows.length?`<div style="max-height:420px;overflow:auto"><table><tr><th><input type=checkbox aria-label="เลือกทั้งหมด" ${on.length==rows.length?'checked':''} onchange="XU.rows.forEach(x=>x.on=this.checked);xuRender()"></th><th>แถว</th><th>สถานะ</th><th>วันที่</th><th>ประเภท</th><th>เอกสาร</th><th>รหัส / รายการในไฟล์</th><th>จับคู่รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th></tr>
+ ${rows.map((x,i)=>`<tr><td><input type=checkbox aria-label="เลือกแถว ${x.row}" ${x.on?'checked':''} onchange="XU.rows[${i}].on=this.checked;xuRender()"></td><td>${x.row}</td><td>${status(x)}</td><td>${fd(x.d1)}${x.noDate?' <small class=bad>(ใช้วันนี้)</small>':''}</td><td>${x.mode=='direct'?'ผู้ขาย':'ส่วนราชการ'}</td><td>${esc(x.doc)}</td><td>${esc(x.code)}<br><small>${esc(x.name)}</small></td><td><select style="max-width:260px" onchange="XU.rows[${i}].item=this.value;xuRender()">${opts(x.item)}</select></td><td class=n>${F(x.amt)}</td><td class=n>${F(x.wh)}</td><td class=n>${F(x.fn)}</td><td class=n>${F(x.fe)}</td><td class=n>${F(x.net)}</td></tr>`).join('')}</table></div>`:'<div class=bad>ไม่พบรายการที่อัพได้ — ตรวจการจับคู่คอลัมน์ “จำนวนเงินขอเบิก” และแถวหัวตาราง</div>'}
+ <div class=row><button class=o ${on.length?'':'disabled'} onclick="xuCommit()">✔ อัพข้อมูล ${on.length} รายการ (ขอเบิก ${F(on.reduce((a,x)=>a+x.amt,0))}) เข้าเดือน ${lbl(XU.k)}</button><button class=g onclick="xuCancel()">ยกเลิก</button></div></div>`}
+function xuCancel(){XU=null;$('#xu_pv').innerHTML='';$('#xu_f').value=''}
+function xuCommit(){const on=XU.rows.filter(x=>x.on),k=XU.k;if(on.some(x=>x.amt>0&&x.amt-x.wh-x.fn-x.fe<-.005))return alert('มีรายการที่ยอดหักเกินยอดขอเบิก — แก้ไฟล์หรือติ๊กออกก่อน');
+ const un=on.filter(x=>!x.item).length,have=new Set(S.led.map(xuKey)),nd=on.filter(x=>!x.dup&&have.has(xuKey(x))).length;
+ if(!confirm(`อัพข้อมูล ${on.length} รายการ เข้าเดือน ${lbl(k)} ?`+(un?`\nยังไม่จับคู่ ${un} รายการ (ยังไม่นับในยอดเบิก)`:'')+(nd?`\nมี ${nd} รายการเพิ่งถูกบันทึกไปแล้ว อาจซ้ำ`:'')))return;
+ const its=xuItems(k);on.forEach(x=>{const{dup,on:_,row,name,noDate,...e}=x,it=its.find(a=>a.id==e.item);if(it&&e.code)S.map[e.code]=it.id;S.led.push({...e,unit:it?it.unit:'',src:'excel',id:U()})});
+ xuCancel();stash();load(k);save();render();alert(`อัพข้อมูลแล้ว ${on.length} รายการ เข้าเดือน ${lbl(k)} — ตรวจสอบหรือแก้ไขได้ที่ “รายการเบิกที่บันทึกแล้ว”`)}
+function xuTemplate(){const ws=XLSX.utils.aoa_to_sheet([XC.map(c=>c[1])]);ws['!cols']=XC.map(()=>({wch:18}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'รายการเบิก');XLSX.writeFile(wb,'แบบฟอร์มอัพโหลดรายการเบิก.xlsx')}
 // ---- แก้ไขรายการเบิกที่บันทึกแล้ว ----
 const ceD=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(m[1]>2400?m[1]-543:m[1])+'-'+m[2]+'-'+m[3]:''},
  ledClose=()=>{const e=$('#led_ed');if(e)e.remove()},
