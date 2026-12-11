@@ -20,10 +20,13 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}.chip{color:#fff;border-radius:10px;padding:1px 9px;font-size:13px;white-space:nowrap}.cg{background:#1e8e4e}.cr{background:#c0392b}button.stg{background:#1e8e4e}button.str{background:#c0392b}.ai{background:#fffbea;border:1px solid #f0d36b;border-radius:6px;padding:8px;margin:8px 0}.wl{background:#eef4ff;border-radius:6px;padding:8px;margin:6px 0}
 </style></head><body>
 <header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
-<nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
+<nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t4" onclick="tab(4)">🔎 ตรวจสอบกับ GFMIS (NFMA46)</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
 <section id="p3" class="hide"><div class="card"><div id="wz"></div></div></section>
+<section id="p4" class="hide"><div class="card"><b>ตรวจสอบงบประมาณและการเบิกจ่ายกับ GFMIS (NFMA46)</b>
+<div class="row"><input type="file" id="gf_f" accept=".pdf" onchange="gfUpload()"><button onclick="gfUpload()">อัพโหลด PDF NFMA46</button><label>ข้อมูลระบบถึงเดือน <select id="gf_m" onchange="gfRender()"></select></label><button class="o" onclick="gfPdf()">🖨 รายงานเทียบยอด PDF (ส่ง คง.ศม.)</button></div>
+<div id="gf_st"></div><div id="gfz"></div></div></section>
 <section id="p0"><div class="card"><b>นำเข้าข้อมูลประจำเดือน (ตัดจ่ายโดยแผนกควบคุมงบประมาณ)</b><div class="row">
 <input type="file" id="fb" accept=".xls,.xlsx,.csv,image/*"><button onclick="impBudget()">นำเข้า (Excel / ภาพถ่าย → Gemini)</button>
 <small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)</small></div><div id="st0"></div></div>
@@ -68,7 +71,7 @@ nm=s=>String(s??'').replace(/\s+/g,' ').trim(),cd=s=>String(s??'').replace(/[\s-
 let S={drive:{cid:'',fid:''},admins:[],alloc:[],ret:[],del:[],cloud:'',title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},sign:{rank:'พ.ท.',name:'วิโรจน์ นำดวงดี',pos:'ฝกง.ศม.',date:''},key:'',model:'gemini-2.5-flash'},P=[];
 try{Object.assign(S,JSON.parse(localStorage.getItem('bms1')||'{}'))}catch(e){}
 const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}queueSync()};
-const tab=i=>{[0,1,2,3].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
+const tab=i=>{[0,1,2,3,4].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
 fyOf=k=>{const[y,m]=String(k).split('-').map(Number);return m>=10?y+1:y},lbl=k=>TM[+k.split('-')[1]-1]+' '+k.split('-')[0].slice(2),
 mons=fy=>[10,11,12,1,2,3,4,5,6,7,8,9].map(m=>(m>=10?fy-1:fy)+'-'+p2(m)),idFor=n=>S.ids[nm(n)]||(S.ids[nm(n)]=U()),
@@ -122,7 +125,7 @@ function clrUndo(){const t=trash();if(!t||!confirm(`กู้คืนข้อ�
 function selbar(){const ks=Object.keys(S.months),cur=fyOf(S.sel),d=new Date(),fys=[...new Set([...ks.map(fyOf),fyOf((d.getFullYear()+543)+'-'+(d.getMonth()+1))])].sort().reverse(),ms=mons(cur);
  const rw=(lb,f)=>`<tr><td><b>${lb}</b></td>${ms.map(k=>{const t=S.months[k]?view(k==S.sel?S.items:S.months[k].items,k).t:S.led.some(l=>lk(l)==k)?view(provItems(k),k).t:null;return`<td class=n>${t?f(t):'-'}</td>`}).join('')}</tr>`;
  $('#sel').innerHTML=`<div class=row><b>ปีงบประมาณ</b><select onchange="pick(this.value,1)">${fys.map(y=>`<option value=${y} ${y==cur?'selected':''}>${y}</option>`).join('')}</select><small>ปีงบประมาณ ${cur} = ต.ค. ${cur-2501} – ก.ย. ${cur-2500} · เลือกเดือนที่ต้องการดู (สีเทา = ยังไม่มีข้อมูล)</small></div><table><tr><th></th>${ms.map(k=>`<th><button class="${k==S.sel?'':S.months[k]?'o':'g'}" onclick="pick('${k}')">${lbl(k)}</button>${!S.months[k]&&S.led.some(l=>lk(l)==k)?'<br><small class=bad>รอตัดจ่าย</small>':''}</th>`).join('')}</tr>`+rw('จัดสรรสุทธิ',t=>F(t.net))+rw('ตัดจ่าย (ควบคุมงบฯ)',t=>F(t.H))+rw('เบิกสะสม (การเงิน)',t=>F(t.w))+rw('ค้างเบิก',t=>F(t.A))+rw('% เบิก/ตัดจ่าย',t=>pc(t.P))+'</table>'+clrBar()}
-function render(){selbar();$('#gk').value=S.key;$('#dc').value=S.drive.cid||'';$('#df').value=S.drive.fid||'';$('#ad').value=(S.admins||[]).join(', ');$('#cl').textContent=S.drive.fid&&S.drive.cid?location.href.split(/[?#]/)[0]+'?fid='+S.drive.fid+'&cid='+encodeURIComponent(S.drive.cid):'';$('#gm').value=S.model;$('#ttl').textContent=S.items.length?S.title+((S.months[S.sel]||{}).carried?' ⏭ (ยกยอดจากเดือนก่อน — รอนำเข้ารายงานจริง)':''):`ยังไม่มีข้อมูลเดือน ${lbl(S.sel)} — นำเข้าไฟล์ประจำเดือน`;
+function render(){selbar();gfRender();$('#gk').value=S.key;$('#dc').value=S.drive.cid||'';$('#df').value=S.drive.fid||'';$('#ad').value=(S.admins||[]).join(', ');$('#cl').textContent=S.drive.fid&&S.drive.cid?location.href.split(/[?#]/)[0]+'?fid='+S.drive.fid+'&cid='+encodeURIComponent(S.drive.cid):'';$('#gm').value=S.model;$('#ttl').textContent=S.items.length?S.title+((S.months[S.sel]||{}).carried?' ⏭ (ยกยอดจากเดือนก่อน — รอนำเข้ารายงานจริง)':''):`ยังไม่มีข้อมูลเดือน ${lbl(S.sel)} — นำเข้าไฟล์ประจำเดือน`;
  const {rows,t,un}=view(),q=nm($('#q').value);let h='<table><tr><th rowspan=2>ลำดับ</th><th rowspan=2>รายการ</th><th rowspan=2>รหัสงบประมาณ</th><th rowspan=2>หน่วย</th><th rowspan=2>งบจัดสรร<br>(เพิ่มเดือนนี้)</th><th colspan=2>ลดเดือนนี้</th><th colspan=3>การดำเนินการ</th><th rowspan=2>คงเหลือ</th><th rowspan=2>ร้อยละตัดจ่าย</th><th rowspan=2>เบิกแล้ว<br>(การเงิน สะสม)</th><th rowspan=2>ค้างเบิก</th><th rowspan=2>หมายเหตุ</th></tr><tr><th>โอนไป</th><th>ส่งคืน ทบ.</th><th>ขอใช้</th><th>ผูกพัน</th><th>ตัดจ่าย</th></tr>',i=0;
  rows.forEach(r=>{const it=r.it;if(!it.g)i++;if(q&&!it.g&&!(it.name+(it.code||'')).includes(q))return;
   const c=k=>it.g?`<td class=n>${F(r[k])}</td>`:`<td><input value="${F(r[k])}" onchange="ed('${it.id}','${k}',this.value)"></td>`;
@@ -214,6 +217,96 @@ function xuCommit(){const on=XU.rows.filter(x=>x.on),k=XU.k;if(on.some(x=>x.amt>
  const its=xuItems(k);on.forEach(x=>{const{dup,on:_,row,name,noDate,...e}=x,it=its.find(a=>a.id==e.item);if(it&&e.code)S.map[e.code]=it.id;S.led.push({...e,unit:it?it.unit:'',src:'excel',id:U()})});
  xuCancel();stash();load(k);save();render();alert(`อัพข้อมูลแล้ว ${on.length} รายการ เข้าเดือน ${lbl(k)} — ตรวจสอบหรือแก้ไขได้ที่ “รายการเบิกที่บันทึกแล้ว”`)}
 function xuTemplate(){const ws=XLSX.utils.aoa_to_sheet([XC.map(c=>c[1])]);ws['!cols']=XC.map(()=>({wch:18}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'รายการเบิก');XLSX.writeFile(wb,'แบบฟอร์มอัพโหลดรายการเบิก.xlsx')}
+// ---- ตรวจสอบกับ GFMIS (NFMA46): อ่าน PDF → รวมยอดระบบตามรหัสงบประมาณ → เทียบ → ปรับยอดจัดสรร → รายงาน PDF ----
+const GFK=['net','res','po','disb','agent','rem'],GFH=['งบสุทธิ','การสำรองเงิน','ใบสั่งซื้อ/สัญญา','เบิกจ่าย','เบิกแทน','งบคงเหลือ'],GFNEW='กลุ่มงบรับจัดสรรใหม่ตาม GFMIS (รอกระจายรายการ)',
+ GFC={worship:'02004010011005000001',protect:'02004010011005000002',drug:'02004060006005000001',tb260:'02004090004005000028',tb280:'02004090004005000030',tb270:'02004090004005000033',ops:'02004132001002000000',staff:'02004140003001000000',sso:'02004142003002000000'},
+ GFN={worship:'การเทิดทูนสถาบันหลักของชาติ',protect:'การพิทักษ์สถาบันหลักของชาติ',drug:'ค่าใช้จ่ายในการป้องกันยาเสพติด',tb260:'ทบ.260',tb280:'ทบ.280',tb270:'ทบ.270',ops:'รายการงบดำเนินงาน (รายจ่ายประจำ)',staff:'รายการงบบุคลากร',sso:'รายการงบดำเนินงาน (เงินสมทบ/เงินทดแทน)'};
+// จับคู่เริ่มต้นจากชื่อรายการและกลุ่มงบ (แก้ไขได้ในตารางจับคู่)
+const gfRule=(n,g)=>GFC[/เงินสมทบ.*ประกันสังคม|เงินทดแทน/.test(n)?'sso':/พนักงานราชการ|การครองชีพ/.test(n)?'staff':/ยาเสพติด/.test(n)?'drug':/เทิดทูนสถาบัน/.test(g)?'worship':/พิทักษ/.test(g)?'protect':/สป\.\s*3/.test(n)?'tb280':/แบบพิมพ์|เครื่องประกอบเครื่องแต่งกาย|โทรศัพท์ทางไกลต่างประเทศ/.test(n)?'tb260':/การฝึกอบรมและการศึกษา|ยุทธการ|การศึกษาทั่วไป/.test(g)?'tb270':'ops'];
+const gfReps=()=>(S.nfma||[]).filter(r=>r.fy==fyOf($('#gf_m').value||S.sel)).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),
+ gfItemsOf=k=>k==S.sel&&S.items.length?S.items:S.months[k]&&S.months[k].items.length?S.months[k].items:provItems(k);
+function gfSys(k,rep){const codes=new Set((rep?rep.rows:[]).map(r=>r.code)),v=view(gfItemsOf(k),k),L={},of={},items=[];let buf=[];
+ const line=c=>L[c]||(L[c]={code:c,net:0,res:0,po:0,H:0,disb:0,agent:0,n:0});
+ v.rows.forEach(r=>{if(!r.it.g){buf.push(r);return}buf.forEach(x=>{const own=String(x.it.code||'').split(/[,;\s]+/).map(cd).find(c=>codes.has(c)),c=(S.gmap||{})[nm(x.it.name)]||own||gfRule(x.it.name,r.it.name);
+   of[x.it.id]=c;items.push({id:x.it.id,name:x.it.name,group:r.it.name,code:c});const l=line(c);l.net+=x.net;l.res+=x.F;l.po+=x.G;l.H+=x.H});buf=[]});
+ S.led.forEach(x=>{const m=lk(x);if(fyOf(m)!=fyOf(k)||m>k)return;const own=cd(x.code),c=codes.has(own)?own:of[x.item]||(/^\d{17,}$/.test(own)?own:'?');const l=line(c);l.disb+=x.amt;l.n++});
+ Object.values(L).forEach(l=>{GFK.forEach(f=>{if(f!='rem')l[f]=R(l[f])});l.rem=R(l.net-l.res-l.po-l.disb-l.agent)});return{L,items}}
+function gfData(){const k=$('#gf_m').value||S.sel,reps=gfReps(),rep=reps.at(-1),prev=reps.at(-2),sys=gfSys(k,rep),by=a=>Object.fromEntries((a?a.rows:[]).map(r=>[r.code,r])),G=by(rep),Pv=by(prev),
+  codes=[...new Set([...Object.keys(G),...Object.keys(sys.L)])].sort(),zero={net:0,res:0,po:0,disb:0,agent:0,rem:0};
+ const name=c=>(G[c]||Pv[c]||{}).name||Object.entries(GFC).filter(e=>e[1]==c).map(e=>GFN[e[0]])[0]||(c=='?'?'ระบุรหัสไม่ได้ (รอเชื่อมโยง)':'-');
+ const lines=codes.map(c=>({code:c,name:name(c),g:rep?G[c]||zero:null,s:sys.L[c]||zero,p:prev?Pv[c]||zero:null})),sum=key=>lines.reduce((t,l)=>{GFK.forEach(f=>t[f]=R(t[f]+((l[key]||zero)[f]||0)));return t},{...zero});
+ return{k,rep,prev,sys,lines,name,tg:rep?sum('g'):null,ts:sum('s'),tp:prev?sum('p'):null}}
+// ตารางรูปแบบเดียวกับรายงาน NFMA46
+function gfTable(d){const num=(v,x='')=>`<td class=n style="${x}">${F(v)}</td>`,diff=(g,s)=>GFK.map(f=>{const v=R(g[f]-s[f]);return num(v,v?'color:#c0392b;font-weight:700':'color:#1e7a55')}).join('');
+ const block=(no,code,name,g,s,tot)=>{const bg=tot?'background:#fff7b0;font-weight:700':'';return d.rep?
+  `<tbody style="break-inside:avoid;${bg}"><tr><td rowspan=3 style="text-align:center">${no}</td><td rowspan=3>${code}</td><td rowspan=3>${esc(name)}</td><td>GFMIS</td>${GFK.map(f=>num(g[f])).join('')}</tr><tr><td>ระบบ</td>${GFK.map(f=>num(s[f])).join('')}</tr><tr style="background:#f4f5f7"><td>ผลต่าง</td>${diff(g,s)}</tr></tbody>`:
+  `<tbody style="${bg}"><tr><td style="text-align:center">${no}</td><td>${code}</td><td>${esc(name)}</td>${GFK.map(f=>num(s[f])).join('')}</tr></tbody>`};
+ return`<table class=gft><thead><tr><th>ลำดับ</th><th>รหัสงบประมาณ</th><th>ชื่อรหัสงบประมาณ</th>${d.rep?'<th>ข้อมูล</th>':''}${GFH.map(h=>`<th>${h}</th>`).join('')}</tr></thead>${block('**','','รวมงบประมาณ',d.tg,d.ts,1)}${d.lines.map((l,i)=>block(i+1,l.code=='?'?'-':l.code,l.name,l.g,l.s)).join('')}</table>`}
+function gfFind(d){const out=[];if(!d.rep)return out;const add=(t,f)=>{const a=d.lines.filter(l=>Math.abs(f(l))>.005);if(a.length)out.push({t,a:a.map(l=>`${l.name} (${l.code}) ${f(l)>0?'+':''}${F(R(f(l)))}`)})};
+ const dn=R(d.tg.net-d.ts.net),dd=R(d.tg.disb-d.ts.disb);
+ out.push({t:`งบสุทธิ GFMIS ${F(d.tg.net)} บาท · ระบบ ${F(d.ts.net)} บาท · ${dn?(dn>0?'GFMIS มีงบเพิ่มที่ยังไม่ลงในระบบ ':'GFMIS ต่ำกว่าระบบ ')+F(Math.abs(dn))+' บาท':'ตรงกัน'}`,a:[]});
+ add('งบประมาณต่างกันรายรหัส (GFMIS − ระบบ)',l=>l.g.net-l.s.net);
+ out.push({t:`เบิกจ่าย GFMIS ${F(d.tg.disb)} บาท · ระบบ ${F(d.ts.disb)} บาท · ${dd?'ต่างกัน '+F(dd)+' บาท':'ตรงกัน'}`,a:[]});
+ add('เบิกจ่ายต่างกันรายรหัส (GFMIS − ระบบ)',l=>l.g.disb-l.s.disb);
+ if(d.prev){add(`งบเคลื่อนไหวจากฉบับก่อน (${fd(d.prev.date)} ${d.prev.time})`,l=>l.g.net-l.p.net);add('เบิกจ่ายเพิ่มจากฉบับก่อน',l=>l.g.disb-l.p.disb)}
+ const ret=S.ret.filter(r=>{const m=String(r.d).slice(0,7);return fyOf(m)==fyOf(d.k)&&m<=d.k}).reduce((a,r)=>a+N(r.amt),0);if(ret)out.push({t:`มีรายการนำส่งเงินคืนในระบบ ${F(ret)} บาท (ยังไม่ได้หักจากยอดเบิกในตารางนี้)`,a:[]});
+ return out}
+const gfFindHtml=d=>gfFind(d).map(x=>`<div style="margin:4px 0"><b>${esc(x.t)}</b>${x.a.length?`<ul style="margin:2px 0 6px">${x.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>`:''}</div>`).join('');
+const gfTitle=d=>({h:d.rep?'รายงานเทียบยอดงบประมาณตามค่ารหัสงบประมาณ (ระบบ กับ GFMIS NFMA46)':'รายงานสถานะการเบิกจ่ายงบประมาณตามค่ารหัสงบประมาณ (ข้อมูลในระบบ)',
+ s:`ประจำปีงบประมาณ ${fyOf(d.k)} · ข้อมูลระบบถึงเดือน ${lbl(d.k)}`+(d.rep?` · GFMIS ออกเอกสาร ${fd(d.rep.date)} เวลา ${d.rep.time}`:'')});
+function gfRender(){const el=$('#gfz');if(!el||$('#p4').classList.contains('hide'))return;const m=$('#gf_m'),fy=String(fyOf(S.sel));
+ const repM=(S.nfma||[]).filter(r=>String(r.fy)==fy).map(r=>r.date.slice(0,7)).sort().at(-1),def=repM||S.sel,cur=m.dataset.key==fy+'|'+def?m.value:def;m.dataset.key=fy+'|'+def;
+ m.innerHTML=mons(fyOf(S.sel)).map(k=>`<option value="${k}" ${k==cur?'selected':''}>${lbl(k)}${S.months[k]?'':' (รอตัดจ่าย)'}</option>`).join('');
+ const d=gfData(),t=gfTitle(d),admin=CL.role!='fin',diffs=d.rep?d.lines.filter(l=>Math.abs(l.g.net-l.s.net)>.005&&l.code!='?'):[];
+ let h=`<div style="margin:8px 0"><b>${t.h}</b><br><small>${t.s} · หน่วย: บาท</small></div>`;
+ if(!d.rep)h+='<div class=ai>ยังไม่ได้อัพโหลดไฟล์ NFMA46 — ตารางนี้แสดงยอดรวมในระบบตามรหัสงบประมาณ</div>';
+ else{if(d.rep.warn)h+=`<div class=bad>⚠ ${esc(d.rep.warn)}</div>`;h+=`<div class=wl style="border-left:6px solid #2f6bd8">${gfFindHtml(d)}</div>`}
+ if(diffs.length){h+=`<div class=wl style="border-left:6px solid #e0a100"><b>ปรับยอดจัดสรรในระบบให้ตรง GFMIS (เดือน ${lbl(d.k)})</b>`;
+  if(!admin)h+='<div><small>เฉพาะ ฝกง.ศม. (ผู้ดูแลระบบ) ปรับยอดได้</small></div>';else if(!S.months[d.k])h+=`<div class=bad>เดือน ${lbl(d.k)} ยังไม่มีข้อมูลตัดจ่ายในระบบ — ปรับยอดไม่ได้</div><div class=row><button class=o onclick="gfCarry('${d.k}')">⏭ สร้างเดือน ${lbl(d.k)} จากยอดยกมา แล้วปรับยอดต่อ</button><small>หรือเลือกเดือนที่มีข้อมูลในช่อง “ข้อมูลระบบถึงเดือน”</small></div>`;
+  else h+=`<table><tr><th>รหัส / ชื่อ</th><th>ปรับ (บาท)</th><th>ลงที่รายการ</th></tr>${diffs.map(l=>{const its=d.sys.items.filter(i=>i.code==l.code&&i.group!=GFNEW);return`<tr><td>${esc(l.name)}<br><small>${l.code}</small></td><td class=n>${l.g.net>l.s.net?'+':''}${F(R(l.g.net-l.s.net))}</td><td><select class=gf_to data-code="${l.code}" style="max-width:420px"><option value="__new__" ${its.length==1?'':'selected'}>➕ พักไว้ที่ “รับจัดสรรใหม่ (รอกระจายรายการ)”</option>${its.map(i=>`<option value="${i.id}" ${its.length==1?'selected':''}>${esc(i.name)}</option>`).join('')}<option value="">ไม่ปรับ</option></select></td></tr>`}).join('')}</table><div class=row><button class=o onclick="gfApply()">✔ ปรับยอดจัดสรรตาม GFMIS</button><small>ปรับเฉพาะงบจัดสรร ไม่แก้รายการเบิก</small></div>`;h+='</div>'}
+ h+=`<div style="overflow:auto">${gfTable(d)}</div>`;
+ const codes=[...new Set([...Object.values(GFC),...d.lines.map(l=>l.code).filter(c=>c!='?')])].sort();
+ h+=`<details id=gf_map><summary>การจับคู่รายการงบประมาณกับรหัส GFMIS (${d.sys.items.length} รายการ — ตรวจครั้งแรก และแก้ไขได้)</summary>${admin?'':'<small>เฉพาะ ฝกง.ศม. แก้ไขได้</small>'}<table><tr><th>รายการ</th><th>กลุ่มงบ</th><th>รหัส GFMIS</th></tr>${d.sys.items.map(i=>`<tr><td>${esc(i.name)}</td><td><small>${esc(i.group)}</small></td><td><select ${admin?'':'disabled'} data-n="${esc(nm(i.name)).replace(/"/g,'&quot;')}" onchange="gfSetMap(this.dataset.n,this.value)">${codes.map(c=>`<option value="${c}" ${c==i.code?'selected':''}>${c.slice(5)} ${esc(d.name(c))}</option>`).join('')}</select></td></tr>`).join('')}</table></details>`;
+ const open=($('#gf_map')||{}).open;el.innerHTML=h;if(open)$('#gf_map').open=true}
+function gfSetMap(n,c){S.gmap={...(S.gmap||{}),[n]:c};save();gfRender()}
+// อ่านไฟล์ PDF รายงาน NFMA46 จากตำแหน่งตัวอักษร
+async function gfParse(f){const L=window.pdfjsLib;if(!L)throw Error('โหลด pdf.js ไม่ได้ (ตรวจสอบอินเทอร์เน็ต)');
+ L.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([await(await fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js')).text()],{type:'text/javascript'}));
+ const doc=await L.getDocument({data:await f.arrayBuffer()}).promise,rows=[];let total=null,all='',nx=[1e9,0];
+ const money=/-?\d{1,3}(?:,\d{3})*\.\d{2}/g,lines=a=>a.sort((p,q)=>Math.abs(p.y-q.y)>3?p.y-q.y:p.x-q.x);
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),it=(await pg.getTextContent()).items.filter(x=>x.str.trim()).map(x=>{const[X,Y]=vp.convertToViewportPoint(x.transform[4],x.transform[5]);return{s:x.str.trim(),x:X,y:Y}});
+  all+=it.map(x=>x.s).join(' ')+' ';const head=Math.max(0,...it.filter(x=>/คงเหลือ|^ขั้น$/.test(x.s)).map(x=>x.y)),an=it.filter(x=>/^\*{1,2}(\s|$)/.test(x.s)&&x.x<vp.width*.12).sort((a,b)=>a.y-b.y);
+  if(!an.length){const last=rows.at(-1);if(last)last.name+=lines(it.filter(x=>x.y>head+4&&x.x>=nx[0]-4&&x.x<=nx[1]+4)).map(x=>x.s).join('');continue}
+  an.forEach((a,i)=>{const top=i?(an[i-1].y+a.y)/2:head+3,bot=i<an.length-1?(a.y+an[i+1].y)/2:a.y+(a.y-top),band=lines(it.filter(x=>x.y>top&&x.y<=bot)),nums=[],code=[],name=[];
+   band.forEach(x=>{const mm=x.s.match(money);if(mm){mm.forEach((v,j)=>nums.push({v:N(v),x:x.x+j*.01}));return}if(/^\*+/.test(x.s))return;
+    x.s.split(/\s+/).forEach(w=>{if(/^25\d\d$/.test(w))return;if(/^\d{3,}$/.test(w))code.push(w);else{name.push(w);if(!a.s.startsWith('**')){nx=[Math.min(nx[0],x.x),Math.max(nx[1],x.x)]}}})});
+   if(nums.length!=6)return;const o={code:code.join(''),name:name.join('')};nums.sort((p,q)=>p.x-q.x).forEach((n,j)=>o[GFK[j]]=n.v);if(a.s.startsWith('**'))total=o;else rows.push(o)})}
+ if(!/NFMA\s*46/.test(all))throw Error('ไม่ใช่รายงาน NFMA46');if(!rows.length)throw Error('อ่านตารางไม่ได้ (ไฟล์ต้องเป็น PDF จาก GFMIS ไม่ใช่ภาพสแกน)');
+ const dm=all.match(/(\d{1,2})\/(\d{1,2})\/(25\d\d)/),tm=all.match(/(\d{1,2}:\d{2})/),fm=all.match(/(25\d\d)/);if(!dm)throw Error('ไม่พบวันที่ออกเอกสาร');
+ const fy=+((all.match(/ปีงบ\S*\s*(25\d\d)/)||[])[1]||fyOf(`${dm[3]}-${p2(dm[2])}`)),date=`${dm[3]}-${p2(dm[2])}-${p2(dm[1])}`,time=tm?tm[1].padStart(5,'0'):'';
+ const bad=GFK.filter(f=>!total||Math.abs(rows.reduce((a,r)=>a+r[f],0)-total[f])>.02),noc=rows.filter(r=>r.code.length<17).length;
+ const warn=[bad.length?'ยอดรวมรายรหัสไม่ตรงกับแถวรวมในไฟล์ — ตรวจสอบตัวเลขกับต้นฉบับก่อนใช้':'',noc?`อ่านรหัสงบประมาณไม่ครบ ${noc} แถว`:''].filter(Boolean).join(' · ');
+ return{id:`nf${date}_${time}`,fy,date,time,rows,warn}}
+async function gfUpload(){const f=$('#gf_f').files[0];if(!f)return alert('เลือกไฟล์ PDF ก่อน');const st=$('#gf_st');st.textContent='กำลังอ่านไฟล์...';
+ try{const r=await gfParse(f);if(r.warn&&!confirm(r.warn+'\n\nต้องการเก็บไฟล์นี้ต่อหรือไม่?')){st.textContent='ยกเลิกแล้ว';return}
+  S.nfma=[...(S.nfma||[]).filter(x=>x.id!=r.id),r].sort((a,b)=>a.id.localeCompare(b.id)).slice(-24);
+  if(String(r.fy)!=String(fyOf(S.sel))){const k=Object.keys(S.months).filter(k=>fyOf(k)==r.fy).sort().pop();if(k){stash();load(k)}}
+  st.innerHTML=`<span class=ok>✓ อ่านได้ ${r.rows.length} รหัสงบประมาณ (ออกเอกสาร ${fd(r.date)} ${r.time}) — ยังไม่ปรับยอดจนกว่าจะกดปุ่มปรับ</span>`;$('#gf_m').dataset.key='';save();render()}
+ catch(e){st.innerHTML=`<span class=bad>${esc(e.message)}</span>`}$('#gf_f').value=''}
+function gfCarry(k){stash();const p=Object.keys(S.months).filter(m=>S.months[m].items.length&&m<k).sort().pop();if(!p)return alert('ยังไม่มีเดือนก่อนหน้าให้ยกยอด — นำเข้าข้อมูลตัดจ่ายก่อน');if(nk(p)!=k)return alert('ต้องสร้างเดือน '+lbl(nk(p))+' ก่อน แล้วจึงสร้างเดือน '+lbl(k));load(p);carryMonth();if(S.months[k])$('#gf_m').dataset.key=''}
+function gfApply(){if(CL.role=='fin')return;const d=gfData(),k=d.k;if(!S.months[k])return;
+ const plan=[...document.querySelectorAll('.gf_to')].filter(e=>e.value).map(e=>{const l=d.lines.find(l=>l.code==e.dataset.code);return{code:l.code,name:l.name,to:e.value,amt:R(l.g.net-l.s.net)}}).filter(p=>p.amt);
+ if(!plan.length)return alert('ไม่มีรายการที่เลือกให้ปรับ');if(!confirm(`ปรับยอดจัดสรรเดือน ${lbl(k)} ${plan.length} รหัส รวม ${F(R(plan.reduce((a,p)=>a+p.amt,0)))} บาท ?`))return;
+ stash();load(k);const months=Object.keys(S.months).filter(m=>m==k||(m>k&&fyOf(m)==fyOf(k)&&S.months[m].carried));
+ plan.forEach(p=>{let id=p.to,item=null;if(id=='__new__'){const name=`รับจัดสรรใหม่: ${p.name} [${p.code.slice(-8)}]`;id=idFor(name);item={id,g:0,name,code:'',unit:'',C:0,D:0,E:0,F:0,G:0,H:0,note:'ตาม GFMIS NFMA46'};S.gmap={...(S.gmap||{}),[nm(name)]:p.code}}
+  months.forEach(m=>{const a=S.months[m].items;let x=a.find(y=>y.id==id);if(!x&&item){x={...item};let g=a.findIndex(y=>y.g&&y.name==GFNEW);if(g<0){a.push({id:idFor(GFNEW),g:1,name:GFNEW});g=a.length-1}a.splice(g,0,x)}if(x)x.C=R(N(x.C)+p.amt)});
+  S.alloc.push({id:U(),d:d.rep.date,mk:k,item:id,amt:p.amt,doc:'GFMIS NFMA46',note:`ปรับตาม GFMIS ${fd(d.rep.date)} ${d.rep.time} รหัส ${p.code}`})});
+ S.items=S.months[k].items;save();render();alert('ปรับยอดจัดสรรแล้ว — ดูประวัติได้ที่ “รับจัดสรรเพิ่ม” ของแผนกควบคุมงบประมาณ')}
+function gfPdf(){const d=gfData(),t=gfTitle(d),f=document.createElement('iframe');f.style.cssText='position:fixed;left:-10000px;top:0;width:1100px;height:800px;border:0';document.body.appendChild(f);const w=f.contentDocument,s=S.sign||{};
+ w.open();w.write(`<!DOCTYPE html><html lang=th><head><meta charset=utf-8><title>เทียบยอด_GFMIS_NFMA46_${d.rep?d.rep.date:d.k}</title><link rel=stylesheet href="${PFURL}"><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:${PFONT};font-size:10.5px;margin:0}h1{font-size:16px;text-align:center;margin:0 0 4px}p{text-align:center;margin:0 0 8px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #555;padding:2px 4px;vertical-align:top}th{background:#bdd7ff}thead{display:table-header-group}.n{text-align:right;white-space:nowrap}ul{padding-left:18px}.sg{display:flex;justify-content:space-around;margin-top:28px;break-inside:avoid;text-align:center;line-height:2}</style></head><body>
+ <h1>${t.h}</h1><p>ศูนย์การทหารม้า · ${t.s} · หน่วย: บาท</p>${gfTable(d)}${d.rep?`<h3 style="margin:10px 0 4px">สรุปผลการตรวจสอบ</h3>${gfFindHtml(d)}`:''}
+ <div class=sg><div>(ลงชื่อ).......................................<br>${esc(s.rank||'')} (${esc(s.name||'')})<br>${esc(s.pos||'')} ผู้จัดทำ</div><div>(ลงชื่อ).......................................<br>(.......................................)<br>ผู้ตรวจสอบ คง.ศม.<br>วันที่ ......../......../........</div></div></body></html>`);w.close();
+ setTimeout(async()=>{try{await w.fonts.ready}catch(e){}f.contentWindow.focus();f.contentWindow.print();alert('ในหน้าต่างพิมพ์ เลือกปลายทาง "บันทึกเป็น PDF" (Save as PDF)')},900)}
 // ---- แก้ไขรายการเบิกที่บันทึกแล้ว ----
 const ceD=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(m[1]>2400?m[1]-543:m[1])+'-'+m[2]+'-'+m[3]:''},
  ledClose=()=>{const e=$('#led_ed');if(e)e.remove()},
@@ -447,19 +540,20 @@ writeDb=async(id,db)=>(await dfetch(`${UP}/${id}?uploadType=media&fields=version
 post=async(u,o)=>(await dfetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)})).json();
 function mergeDb(db,x,role){db=db||{};const del=[...new Set([...(db.del||[]),...(x.del||[])])],dead=new Set(del),
  by=(a,b)=>{const m=new Map();(a||[]).forEach(o=>o&&o.id&&m.set(o.id,o));(b||[]).forEach(o=>o&&o.id&&m.set(o.id,o));return[...m.values()].filter(o=>!dead.has(o.id))},
- o={...db,del,led:by(db.led,x.led),ret:by(db.ret,x.ret),alloc:by(db.alloc,x.alloc),map:{...(db.map||{}),...(x.map||{})}};
+ o={...db,del,led:by(db.led,x.led),ret:by(db.ret,x.ret),alloc:by(db.alloc,x.alloc),nfma:by(db.nfma,x.nfma),map:{...(db.map||{}),...(x.map||{})}};
+ if(role=='admin'&&x.gmap)o.gmap={...(db.gmap||{}),...x.gmap};
  if(role=='admin'){if(x.months&&Object.keys(x.months).length)o.months=x.months;if(x.ids)o.ids=x.ids;if(x.sign)o.sign=x.sign;if(x.admins)o.admins=x.admins}return o}
 async function backupDay(m,db,mg){const day=new Date().toISOString().slice(0,10);if(db.bk==day)return;
  try{await post(`${DR}/${S.drive.fid}/copy?supportsAllDrives=true`,{name:`budget-db-backup-${day}.json`,parents:m.parents});mg.bk=day;const p=(m.parents||[])[0];
   if(p){const l=await(await dfetch(`${DR}?q=${encodeURIComponent(`'${p}' in parents and name contains 'budget-db-backup-' and trashed=false`)}&orderBy=${encodeURIComponent('name desc')}&fields=files(id)&pageSize=100&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
    for(const f of(l.files||[]).slice(30))await dfetch(`${DR}/${f.id}?supportsAllDrives=true`,{method:'DELETE'})}}catch(e){}}
-function adopt(d){stash();const p=P;if(d.months&&Object.keys(d.months).length)S.months=d.months;['led','ret','map','del','ids','sign','alloc','admins'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
+function adopt(d){stash();const p=P;if(d.months&&Object.keys(d.months).length)S.months=d.months;['led','ret','map','del','ids','sign','alloc','admins','nfma','gmap'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
  const ks=Object.keys(S.months).sort();load(S.months[S.sel]?S.sel:ks.pop());P=p;try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}render()}
 async function syncNow(){if(!S.drive.fid||!CL.role||CL.busy)return;CL.busy=1;const fid=S.drive.fid,d0=CL.dirty;
  try{stash();const m0=await meta(fid);if(m0.version==CL.ver&&!CL.dirty){ind('☁ ล่าสุดแล้ว '+tmx());return}ind('⟳ กำลังซิงค์...');
   for(let i=0;i<4;i++){
    const m1=await meta(fid),db=await readDb(fid),m2=await meta(fid);if(m1.version!=m2.version)continue;
-   const x={led:S.led,ret:S.ret,map:S.map,del:S.del,alloc:S.alloc};if(CL.role=='admin'&&!CL.skipM){x.months=S.months;x.ids=S.ids;x.sign=S.sign;x.admins=S.admins}
+   const x={led:S.led,ret:S.ret,map:S.map,del:S.del,alloc:S.alloc,nfma:S.nfma||[]};if(CL.role=='admin'&&!CL.skipM){x.gmap=S.gmap;x.months=S.months;x.ids=S.ids;x.sign=S.sign;x.admins=S.admins}
    const mg=mergeDb(db,x,CL.role);if(CL.role=='admin')await backupDay(m2,db,mg);
    let v=m2.version;if(cj(mg)!=cj(db)){if((await meta(fid)).version!=m2.version)continue;v=(await writeDb(fid,mg)).version}
    const changed=m2.version!=CL.ver;CL.ver=v;CL.skipM=0;if(CL.dirty==d0)CL.dirty=0;if(changed)adopt(mg);
