@@ -88,9 +88,35 @@ function view(items=S.items,key=S.sel){const fy=fyOf(key),w={};
 const pc=x=>F(x)+'%',bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>=99.995?'#1e8e4e':'#2e6bd6'}"></i></div>`,
 st=r=>r.H===0&&r.w===0?'':Math.abs(r.A)<.005?'<span class=ok>✓ สมดุล</span>':r.A>0?'<span class=bad>ค้างเบิก</span>':'<span class=bad>เบิกเกินตัดจ่าย</span>';
 // ---- แสดงผล ----
+// ---- ล้างข้อมูลประจำเดือน (กรณีลงข้อมูลผิดเดือน / ลงล่วงหน้าผิดพลาด) พร้อมกู้คืนครั้งล่าสุด ----
+const clrData=k=>({led:S.led.filter(l=>lk(l)==k),ret:S.ret.filter(r=>String(r.d).slice(0,7)==k),alloc:S.alloc.filter(a=>a.mk==k)}),
+ trash=()=>{try{return JSON.parse(localStorage.getItem('bms_trash'))}catch(e){return null}},
+ // ปรับยอดจัดสรรเพิ่มของเดือนยกยอดถัดไปให้ตรงกัน
+ allocLater=(k,list,sign)=>list.forEach(a=>Object.keys(S.months).filter(m=>m>k&&fyOf(m)==fyOf(k)&&S.months[m].carried).forEach(m=>{const x=S.months[m].items.find(y=>y.id==a.item);if(x)x.C=R(N(x.C)+sign*a.amt)}));
+function clrBar(){const k=S.sel,d=clrData(k),t=trash();
+ return`<div class=row>${S.months[k]||d.led.length||d.ret.length?`<button class=r onclick="clrOpen()">🗑 ล้างข้อมูลเดือน ${lbl(k)}</button>`:''}${t?`<button class=g onclick="clrUndo()">↩ กู้คืนข้อมูลเดือน ${lbl(t.k)} ที่เพิ่งล้าง</button>`:''}</div><div id=clr></div>`}
+function clrOpen(){stash();const k=S.sel,d=clrData(k),cut=S.months[k]&&CL.role!='fin',only=Object.keys(S.months).length<2,later=Object.keys(S.months).filter(m=>m>k&&fyOf(m)==fyOf(k)).sort();
+ $('#clr').innerHTML=`<div class=wl style="border-left:6px solid #c0392b"><b>ล้างข้อมูลเดือน ${lbl(k)} — เลือกสิ่งที่ต้องการล้าง</b>
+ ${cut?`<div class=row><label><input type=checkbox id=clr_m ${only?'disabled':'checked'}> ข้อมูลตัดจ่าย/จัดสรรของเดือนนี้${d.alloc.length?` (รวมรับจัดสรรเพิ่ม ${d.alloc.length} ครั้ง)`:''}${only?' <small class=bad>— เป็นเดือนเดียวที่มีข้อมูล ล้างไม่ได้ ให้นำเข้าไฟล์ใหม่ทับแทน</small>':''}</label></div>`:S.months[k]?'<div><small>ข้อมูลตัดจ่ายล้างได้เฉพาะ ฝกง.ศม. (ผู้ดูแลระบบ)</small></div>':''}
+ <div class=row><label><input type=checkbox id=clr_l ${d.led.length||d.ret.length?'checked':'disabled'}> รายการเบิกที่บันทึกในเดือนนี้ ${d.led.length} รายการ รวม ${F(d.led.reduce((s,l)=>s+l.amt,0))} บาท${d.ret.length?` และนำส่งเงินคืน ${d.ret.length} รายการ`:''}</label></div>
+ ${later.length?`<div><small class=bad>หมายเหตุ: ยังมีข้อมูลเดือนถัดไป (${later.map(lbl).join(', ')}) ซึ่งจะไม่ถูกล้าง หากผิดด้วยให้เลือกเดือนนั้นแล้วล้างทีละเดือน</small></div>`:''}
+ <div class=row><button class=r onclick="clrDo()">ยืนยันล้างข้อมูล</button><button class=g onclick="$('#clr').innerHTML=''">ยกเลิก</button></div></div>`}
+function clrDo(){stash();const k=S.sel,d=clrData(k),m=!!($('#clr_m')||{}).checked,l=!!($('#clr_l')||{}).checked;if(!m&&!l)return alert('เลือกสิ่งที่ต้องการล้างอย่างน้อยหนึ่งรายการ');
+ const t={k,month:m?S.months[k]:null,led:l?d.led:[],ret:l?d.ret:[],alloc:m?d.alloc:[]};
+ try{localStorage.setItem('bms_trash',JSON.stringify(t))}catch(e){if(!confirm('เก็บข้อมูลไว้กู้คืนไม่ได้ ล้างต่อหรือไม่?'))return}
+ const ids=new Set([...t.led,...t.ret,...t.alloc].map(x=>x.id));
+ S.led=S.led.filter(x=>!ids.has(x.id));S.ret=S.ret.filter(x=>!ids.has(x.id));S.alloc=S.alloc.filter(x=>!ids.has(x.id));S.del.push(...ids);
+ if(m){allocLater(k,t.alloc,-1);delete S.months[k];load(k)}
+ save();render();alert(`ล้างข้อมูลเดือน ${lbl(k)} แล้ว`)}
+function clrUndo(){const t=trash();if(!t||!confirm(`กู้คืนข้อมูลเดือน ${lbl(t.k)} ที่ล้างไป ?`))return;stash();
+ const blocked=t.month&&S.months[t.k],fresh=a=>a.map(x=>({...x,id:U()}));
+ S.led.push(...fresh(t.led));S.ret.push(...fresh(t.ret));
+ if(t.month&&!blocked){allocLater(t.k,t.alloc,1);S.months[t.k]=t.month;S.alloc.push(...fresh(t.alloc))}
+ localStorage.removeItem('bms_trash');load(t.month&&!blocked?t.k:S.sel);save();render();
+ alert(blocked?`กู้คืนรายการเบิกแล้ว ส่วนข้อมูลตัดจ่ายไม่ได้ทับ เพราะเดือน ${lbl(t.k)} มีข้อมูลใหม่แล้ว`:'กู้คืนข้อมูลแล้ว')}
 function selbar(){const ks=Object.keys(S.months),cur=fyOf(S.sel),d=new Date(),fys=[...new Set([...ks.map(fyOf),fyOf((d.getFullYear()+543)+'-'+(d.getMonth()+1))])].sort().reverse(),ms=mons(cur);
  const rw=(lb,f)=>`<tr><td><b>${lb}</b></td>${ms.map(k=>{const t=S.months[k]?view(k==S.sel?S.items:S.months[k].items,k).t:S.led.some(l=>lk(l)==k)?view(provItems(k),k).t:null;return`<td class=n>${t?f(t):'-'}</td>`}).join('')}</tr>`;
- $('#sel').innerHTML=`<div class=row><b>ปีงบประมาณ</b><select onchange="pick(this.value,1)">${fys.map(y=>`<option value=${y} ${y==cur?'selected':''}>${y}</option>`).join('')}</select><small>ปีงบประมาณ ${cur} = ต.ค. ${cur-2501} – ก.ย. ${cur-2500} · เลือกเดือนที่ต้องการดู (สีเทา = ยังไม่มีข้อมูล)</small></div><table><tr><th></th>${ms.map(k=>`<th><button class="${k==S.sel?'':S.months[k]?'o':'g'}" onclick="pick('${k}')">${lbl(k)}</button>${!S.months[k]&&S.led.some(l=>lk(l)==k)?'<br><small class=bad>รอตัดจ่าย</small>':''}</th>`).join('')}</tr>`+rw('จัดสรรสุทธิ',t=>F(t.net))+rw('ตัดจ่าย (ควบคุมงบฯ)',t=>F(t.H))+rw('เบิกสะสม (การเงิน)',t=>F(t.w))+rw('ค้างเบิก',t=>F(t.A))+rw('% เบิก/ตัดจ่าย',t=>pc(t.P))+'</table>'}
+ $('#sel').innerHTML=`<div class=row><b>ปีงบประมาณ</b><select onchange="pick(this.value,1)">${fys.map(y=>`<option value=${y} ${y==cur?'selected':''}>${y}</option>`).join('')}</select><small>ปีงบประมาณ ${cur} = ต.ค. ${cur-2501} – ก.ย. ${cur-2500} · เลือกเดือนที่ต้องการดู (สีเทา = ยังไม่มีข้อมูล)</small></div><table><tr><th></th>${ms.map(k=>`<th><button class="${k==S.sel?'':S.months[k]?'o':'g'}" onclick="pick('${k}')">${lbl(k)}</button>${!S.months[k]&&S.led.some(l=>lk(l)==k)?'<br><small class=bad>รอตัดจ่าย</small>':''}</th>`).join('')}</tr>`+rw('จัดสรรสุทธิ',t=>F(t.net))+rw('ตัดจ่าย (ควบคุมงบฯ)',t=>F(t.H))+rw('เบิกสะสม (การเงิน)',t=>F(t.w))+rw('ค้างเบิก',t=>F(t.A))+rw('% เบิก/ตัดจ่าย',t=>pc(t.P))+'</table>'+clrBar()}
 function render(){selbar();$('#gk').value=S.key;$('#dc').value=S.drive.cid||'';$('#df').value=S.drive.fid||'';$('#ad').value=(S.admins||[]).join(', ');$('#cl').textContent=S.drive.fid&&S.drive.cid?location.href.split(/[?#]/)[0]+'?fid='+S.drive.fid+'&cid='+encodeURIComponent(S.drive.cid):'';$('#gm').value=S.model;$('#ttl').textContent=S.items.length?S.title+((S.months[S.sel]||{}).carried?' ⏭ (ยกยอดจากเดือนก่อน — รอนำเข้ารายงานจริง)':''):`ยังไม่มีข้อมูลเดือน ${lbl(S.sel)} — นำเข้าไฟล์ประจำเดือน`;
  const {rows,t,un}=view(),q=nm($('#q').value);let h='<table><tr><th rowspan=2>ลำดับ</th><th rowspan=2>รายการ</th><th rowspan=2>รหัสงบประมาณ</th><th rowspan=2>หน่วย</th><th rowspan=2>งบจัดสรร<br>(เพิ่มเดือนนี้)</th><th colspan=2>ลดเดือนนี้</th><th colspan=3>การดำเนินการ</th><th rowspan=2>คงเหลือ</th><th rowspan=2>ร้อยละตัดจ่าย</th><th rowspan=2>เบิกแล้ว<br>(การเงิน สะสม)</th><th rowspan=2>ค้างเบิก</th><th rowspan=2>หมายเหตุ</th></tr><tr><th>โอนไป</th><th>ส่งคืน ทบ.</th><th>ขอใช้</th><th>ผูกพัน</th><th>ตัดจ่าย</th></tr>',i=0;
  rows.forEach(r=>{const it=r.it;if(!it.g)i++;if(q&&!it.g&&!(it.name+(it.code||'')).includes(q))return;
