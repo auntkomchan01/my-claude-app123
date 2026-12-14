@@ -34,7 +34,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <button class="g" onclick="dsClear()">ล้าง</button></div>
 <div id="ds_out"></div></div></section>
 <section id="p0"><div class="card"><b>นำเข้าข้อมูลประจำเดือน (ตัดจ่ายโดยแผนกควบคุมงบประมาณ)</b><div class="row">
-<input type="file" id="fb" accept=".xls,.xlsx,.csv,.pdf,image/*"><button onclick="impBudget()">นำเข้า (Excel / PDF / ภาพถ่าย → Gemini)</button>
+<label>เดือนที่จะนำเข้า <select id="imk"><option value="">อัตโนมัติ (อ่านจากไฟล์)</option></select></label><input type="file" id="fb" accept=".xls,.xlsx,.csv,.pdf,image/*"><button onclick="impBudget()">นำเข้า (Excel / PDF / ภาพถ่าย → Gemini)</button>
 <small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)<br>ไฟล์ PDF: อ่านด้วย Gemini (ภาพ + ข้อความใน PDF) แล้วตรวจเทียบตัวเลขทุกช่องกับข้อความต้นฉบับและยอด "รวมทั้งสิ้น" — แสดงตารางให้ตรวจ/แก้ก่อนกดยืนยัน (ต้องใส่ Gemini API Key)</small></div><div id="st0"></div></div>
 <div class="card"><b>ยกยอด · รับงบจัดสรรเพิ่ม · เทียบเดือนก่อน</b>
 <div class="row"><button class="o" onclick="carryMonth()">⏭ สร้างเดือนถัดไปจากยอดยกมา</button><small>คัดลอกยอดสะสมจากเดือนที่เลือก เพื่อให้บันทึกเบิก/รับจัดสรรต่อเนื่องก่อนได้รายงานจริง — นำเข้ารายงานเดือนนั้นแล้วจะแทนที่ยอดยกมาอัตโนมัติ (ข้ามปีงบประมาณ ยอดจะเริ่ม 0)</small></div>
@@ -135,6 +135,10 @@ fd=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'',be=d=>d?(+d.slice(0,4
 function iso(s){s=nm(s);let m=/(\d{1,2})[./](\d{1,2})[./](\d{4})/.exec(s);if(m){let y=+m[3];if(y<2400)y+=543;return y+'-'+p2(m[2])+'-'+p2(m[1])}m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s);return m?(+m[1]<2400?+m[1]+543:m[1])+'-'+m[2]+'-'+m[3]:''}
 function mkey(t){const m=/เดือน\s*([\u0E00-\u0E7F.]+)\s*(\d{2,4})/.exec(t||'');if(!m)return'';const i=TM.findIndex(x=>x.replace(/\./g,'')==m[1].replace(/\./g,''));if(i<0)return'';let y=+m[2];if(y<100)y+=2500;return y+'-'+p2(i+1)}
 function askKey(){const v=prompt('ไม่พบเดือน/ปีในไฟล์ — ระบุเดือน/ปี พ.ศ. เช่น 11/2569');const m=/(\d{1,2})\D+(\d{2,4})/.exec(v||'');if(!m||m[1]<1||m[1]>12)return'';let y=+m[2];if(y<100)y+=2500;return y+'-'+p2(m[1])}
+// เดือนที่ผู้ใช้เลือกนำเข้า (ว่าง = อ่านจากไฟล์) ; null = ผู้ใช้ยกเลิก
+function impKey(found){const v=$('#imk').value;if(!v)return found||askKey();
+ if(found&&found!=v&&!confirm(`ไฟล์ระบุเดือน ${lbl(found)} แต่เลือกนำเข้าเป็นเดือน ${lbl(v)} ดำเนินการต่อ?`))return null;return v}
+function impMonths(){const fy=fyOf(S.sel);$('#imk').insertAdjacentHTML('beforeend',[fy+1,fy,fy-1,fy-2].map(y=>`<optgroup label="ปีงบประมาณ ${y}">${mons(y).map(k=>`<option value="${k}">${lbl(k)}</option>`).join('')}</optgroup>`).join(''))}
 function stash(){if(S.sel&&S.months[S.sel])S.months[S.sel]=Object.assign({},S.months[S.sel],{title:S.title,items:S.items})}
 // จัดลำดับ: ค่ามหรสพพิธีต้อนรับฯ (ขี่ม้า) และ (ผสว.ศม.) เป็นรายการย่อยในกลุ่มงบงานกิจการพลเรือน (ก่อนแถวกลุ่ม) — ทำทุกครั้งที่โหลด/นำเข้าเดือน
 function mhFix(a){if(!a||!a.length)return;const T=x=>!x.g&&/มหรสพ.*\((ขี่ม้า|ผสว\.?\s*ศม\.?)\)/.test(nm(x.name)),G=x=>x.g&&/กลุ่มงบงานกิจการพลเรือน/.test(nm(x.name));
@@ -441,7 +445,7 @@ async function impBudget(){const f=$('#fb').files[0];if(!f)return alert('เล�
    for(const r of g){if(/รวมทั้งสิ้น/.test(r[0]))break;const n=nm(r[1]);if(!n||n=='รายการ'||r[2]===''||isNaN(N(r[2]))||typeof r[2]=='string'&&!/^[\d.,-]+$/.test(r[2].trim()))continue;
     rows.push({name:n,code:ci>=0?cd(r[ci]):'',note:nm(r[13]),C:N(r[2]),D:N(r[3]),E:N(r[4]),F:N(r[5]),G:N(r[6]),H:N(r[7])})}}
   if(!rows.length)throw Error('ไม่พบรายการในไฟล์');
-  const key=mkey(title)||askKey();if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
+const key=impKey(mkey(title));if(key===null)return $('#st0').textContent='';if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');if(mkey(title)&&mkey(title)!=key)title='';
   if(S.months[key]&&!confirm(`มีข้อมูลเดือน ${lbl(key)} อยู่แล้ว จะเขียนทับ ดำเนินการต่อ?`))return $('#st0').textContent='';
   apply(build(rows),title,key);$('#st0').innerHTML=`<span class=ok>นำเข้าเดือน ${lbl(S.sel)} (ปีงบประมาณ ${fyOf(S.sel)}) สำเร็จ ${rows.length} แถว</span> — ตรวจสอบตัวเลขก่อนใช้งาน`}catch(e){$('#st0').innerHTML=`<span class=bad>${e.message}</span>`}}
 // ---- นำเข้างบประมาณจาก PDF: pdf.js (ข้อความ+ภาพ) → Gemini → ตรวจเทียบตัวเลข → ยืนยัน ----
@@ -467,7 +471,7 @@ async function bpPdf(f){const st=$('#st0');if(!S.key)throw Error('ต้อง�
   const parts=[{text:BPP+(i?'\nหัวรายงาน (หน้า 1):\n'+hd.map(c=>c.join(' | ')).join('\n'):'')}];
   for(let j=i;j<Math.min(i+2,pg.length);j++)parts.push({text:`--- หน้า ${j+1} (ข้อความจาก PDF) ---\n`+txt[j]},{inline_data:{mime_type:'image/jpeg',data:pg[j].img}});
   const r=await bpGem(parts);rows.push(...(r.rows||[]));title=title||r.title||'';if(r.total&&BPK.some(k=>N(r.total[k])))total=r.total}
- const key=mkey(hd.map(c=>c.join('')).join(' '))||mkey(title)||askKey();if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
+ const key=impKey(mkey(hd.map(c=>c.join('')).join(' '))||mkey(title));if(key===null)return $('#st0').textContent='';if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
  const rs=rows.map(r=>Object.assign({name:nm(r.name),code:cd(r.code),note:nm(r.note),fx:{}},...BPK.map(k=>({[k]:N(r[k])})))).filter(r=>r.name&&!/^รวมทั้งสิ้น/.test(r.name));
  if(!rs.length)throw Error('Gemini ไม่พบรายการในไฟล์');BP={key,title:mkey(title)==key?nm(title):'',rows:rs,total,tok,hasT:tok.size>5,file:f.name};bpView()}
 function bpChk(r,dup){r.w=[];r.bad={};const b=BP;BPK.forEach(k=>{if(b.hasT&&r[k]&&!r.fx[k]&&!b.tok.has(R(r[k]))){r.bad[k]=1}});
@@ -1015,5 +1019,5 @@ function renderW(){const el=$('#wz');if(!el)return;const linked=relink();if(link
   ${pd.length?`<b>ค้างเบิกสูงสุด</b><table><tr><th>รายการ</th><th>หน่วย</th><th>ค้างเบิก</th></tr>${pd.slice(0,10).map(r=>`<tr><td>${r.it.name}</td><td>${r.it.unit}</td><td class=n>${F(r.A)}</td></tr>`).join('')}</table>`:''}
   <div class=row><button class=o onclick="exportPdf()">🖨 รายงาน PDF</button><button onclick="exportP()">📑 PowerPoint</button><button onclick="exportT()">⬇ ตารางที่ 1-3 (Excel)</button><button class=g onclick="wGo(1)">เริ่มรอบใหม่</button></div>`+nx(1,0)}
  el.innerHTML=h}
-init();save();hbadge();tab(3);gate();
+init();save();hbadge();impMonths();tab(3);gate();
 </script></body></html>
