@@ -19,7 +19,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 .bar{height:10px;background:#ddd;border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px;background:#2e6bd6}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}.chip{color:#fff;border-radius:10px;padding:1px 9px;font-size:13px;white-space:nowrap}.cg{background:#1e8e4e}.cr{background:#c0392b}button.stg{background:#1e8e4e}button.str{background:#c0392b}.ai{background:#fffbea;border:1px solid #f0d36b;border-radius:6px;padding:8px;margin:8px 0}.wl{background:#eef4ff;border-radius:6px;padding:8px;margin:6px 0}
 </style></head><body>
-<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="hb" class="o" onclick="hopen()">🕘 ประวัติการแก้ไข / กู้คืน</button><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
+<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="hb" class="o" onclick="hopen()">🕘 ประวัติการแก้ไข / กู้คืน</button><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ รายงาน Excel (A4)</button></header>
 <nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t4" onclick="tab(4)">🔎 ตรวจสอบกับ GFMIS (NFMA46)</button><button id="t5" onclick="tab(5)">🔍 ค้นหาเอกสารที่ตัดงบแล้ว</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
@@ -40,7 +40,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="row"><button class="o" onclick="carryMonth()">⏭ สร้างเดือนถัดไปจากยอดยกมา</button><small>คัดลอกยอดสะสมจากเดือนที่เลือก เพื่อให้บันทึกเบิก/รับจัดสรรต่อเนื่องก่อนได้รายงานจริง — นำเข้ารายงานเดือนนั้นแล้วจะแทนที่ยอดยกมาอัตโนมัติ (ข้ามปีงบประมาณ ยอดจะเริ่ม 0)</small></div>
 <div class="row"><b>รับงบจัดสรรเพิ่ม</b><select id="al_it" style="max-width:300px"></select><input type="date" id="al_d"><input id="al_am" size="14" placeholder="จำนวนเงิน"><input id="al_doc" size="16" placeholder="เลขที่หนังสือ สปช.ทบ."><input id="al_nt" size="24" placeholder="หมายเหตุ"><button class="o" onclick="addAlloc()">+ เพิ่มงบจัดสรร</button></div>
 <div id="cm"></div></div>
-<div class="card"><div class="row"><b id="ttl"></b><input id="q" placeholder="ค้นหารายการ / รหัส" oninput="render()"><button class="o" onclick="insRow(null)">＋ เพิ่มรายการท้ายตาราง</button></div><div id="tb"></div></div></section>
+<div class="card"><div class="row"><b id="ttl"></b><input id="q" placeholder="ค้นหารายการ / รหัส" oninput="render()"><button class="o" onclick="insRow(null)">＋ เพิ่มรายการท้ายตาราง</button><button onclick="exportX()">⬇ ออกรายงานงบประมาณ (Excel A4 แนวนอน)</button></div><div id="tb"></div></div></section>
 <section id="p1" class="hide">
 <div class="card"><b>นำเข้ารายการเบิกจากระบบ GFMIS</b>
 <div class="row"><input type="file" id="ff" multiple accept=".pdf,.xls,.xlsx,.csv,image/*"><button onclick="impFin()">นำเข้า (เลือกได้หลายไฟล์)</button></div>
@@ -551,22 +551,24 @@ async function impUnit(){const fs=[...$('#fu').files],k=$('#um').value;if(!fs.le
   (dup.length?`<br><small>ข้ามรายการที่เคยบันทึกแล้ว ${dup.length} รายการ</small>`:'')+
   (un.length?`<br><span class=bad>⚠ ยังไม่จับคู่รหัสงบประมาณ ${un.length} รายการ (${F(un.reduce((a,x)=>a+x.amt,0))} บาท) — เลือกรายการงบประมาณในตาราง "รายการรอบันทึก" ด้านบนแล้วกดบันทึก</span>`:'')+'</div>'}
 // ---- ส่งออก Excel ----
-async function exportX(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows}=view(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('รายการงบประมาณ',{pageSetup:{orientation:'landscape',fitToPage:true,fitToHeight:0}});
+// หน้ากระดาษ A4 แนวนอน พอดีความกว้าง 1 หน้า และพิมพ์หัวตารางซ้ำทุกหน้า
+const a4=t=>({paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,printTitlesRow:t,margins:{left:.25,right:.25,top:.3,bottom:.4,header:.1,footer:.15}});
+async function exportX(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows}=view(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('รายการงบประมาณ',{pageSetup:a4('1:5'),headerFooter:{oddFooter:'&Rหน้า &P / &N'}});
  const fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),PF='#,##0.00\\%',NF='#,##0.00';
- [9,52,24,24,16,19,17,21,21,14,24,20,20,29,14].forEach((w,i)=>ws.getColumn(i+1).width=w);
- ws.mergeCells('A1:O2');Object.assign(ws.getCell('A1'),{value:S.title,font:fn(24,1),alignment:{horizontal:'center',vertical:'middle'}});
+ [6,46,16,11,11,14,15,16,16,10,18,14,15,14,10].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ ws.mergeCells('A1:O2');Object.assign(ws.getCell('A1'),{value:S.title.replace('การ่ใช้','การใช้'),font:fn(20,1),alignment:{horizontal:'center',vertical:'middle',wrapText:true}});
  [['A3:A5','ลำดับ'],['B3:B5','รายการ'],['C3:E3','งบประมาณที่ได้รับการจัดสรร'],['C4:C5','เพิ่มเดือนนี้'],['D4:E4','ลดเดือนนี้'],['F3:H3','การดำเนินการ'],['F4:F5','ขอใช้'],['G4:G5','ผูกพัน'],['H4:H5','ตัดจ่าย'],['I3:I5','คงเหลือ'],['J3:J5','ร้อยละตัดจ่าย'],['K3:K5','รหัสงบประมาณ'],['L3:L5','เบิกแล้ว (การเงิน สะสม)'],['M3:M5','ค้างเบิก'],['N3:N5','หมายเหตุ'],['O3:O5','% เบิก/ตัดจ่าย']].forEach(([r,v])=>{ws.mergeCells(r);ws.getCell(r.split(':')[0]).value=v});ws.getCell('D5').value='โอนไป';ws.getCell('E5').value='ส่งคืน ทบ.';
- for(let r=3;r<=5;r++)for(let c=1;c<=15;c++){const x=ws.getCell(r,c);x.font=fn(16,1);x.fill=fill('FFFFFFCC');x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
+ for(let r=3;r<=5;r++)for(let c=1;c<=15;c++){const x=ws.getCell(r,c);x.font=fn(15,1);x.fill=fill('FFFFFFCC');x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
  const r0=6,gr=[];let seq=0,start=6;
  rows.forEach((r,i)=>{const n=r0+i,it=r.it,row=ws.getRow(n),nt=`(C${n}-D${n}-E${n})`;
-  const set=(c,v,nf)=>{const x=row.getCell(c);x.value=v;x.border=bd;x.font=fn(18,it.g);if(it.g)x.fill=fill('FFFF8080');if(nf){x.numFmt=nf;x.alignment={horizontal:'right'}}};
+  const set=(c,v,nf)=>{const x=row.getCell(c);x.value=v;x.border=bd;x.font=fn(16,it.g);x.alignment={vertical:'middle',shrinkToFit:true};if(it.g)x.fill=fill('FFFF8080');if(nf){x.numFmt=nf;x.alignment={horizontal:'right',vertical:'middle',shrinkToFit:true}}};
   set(1,it.g?null:++seq);row.getCell(1).alignment={horizontal:'center'};set(2,it.name);
   ['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,it.g?{formula:`SUM(${k}${start}:${k}${n-1})`,result:r[k]}:R(r[k]),NF));
   set(9,{formula:`C${n}-D${n}-E${n}-F${n}-G${n}-H${n}`,result:r.I},NF);set(10,{formula:`IF(${nt}=0,0,(F${n}+G${n}+H${n})/${nt}*100)`,result:r.J},PF);set(11,it.code||'');
-  set(12,it.g?{formula:`SUM(L${start}:L${n-1})`,result:r.w}:R(r.w),NF);set(13,{formula:`H${n}-L${n}`,result:r.A},NF);set(14,it.note||'');set(15,{formula:`IF(H${n}=0,0,L${n}/H${n}*100)`,result:r.P},PF);
+  set(12,it.g?{formula:`SUM(L${start}:L${n-1})`,result:r.w}:R(r.w),NF);set(13,{formula:`H${n}-L${n}`,result:r.A},NF);set(14,it.note||'');const ln=String(it.code||'').split('\n').length;row.height=20*ln;if(ln>1)row.getCell(11).alignment={wrapText:true,vertical:'middle'};set(15,{formula:`IF(H${n}=0,0,L${n}/H${n}*100)`,result:r.P},PF);
   if(it.g){gr.push(n);start=n+1}});
  const t=r0+rows.length,row=ws.getRow(t);ws.mergeCells(`A${t}:B${t}`);
- for(let c=1;c<=15;c++){const x=row.getCell(c);x.fill=fill('FF99CCFF');x.font=fn(22,1);x.border=bd;if((c>=3&&c<=9)||c==12){const L=String.fromCharCode(64+c);x.value={formula:'SUM('+gr.map(g=>L+g).join(',')+')'};x.numFmt=NF}}
+ for(let c=1;c<=15;c++){const x=row.getCell(c);x.fill=fill('FF99CCFF');x.font=fn(16,1);x.border=bd;x.alignment={vertical:'middle',shrinkToFit:true};if((c>=3&&c<=9)||c==12){const L=String.fromCharCode(64+c);x.value={formula:'SUM('+gr.map(g=>L+g).join(',')+')'};x.numFmt=NF}}
  row.getCell(1).value='รวมทั้งสิ้น';[[10,`IF(C${t}-D${t}-E${t}=0,0,(F${t}+G${t}+H${t})/(C${t}-D${t}-E${t})*100)`,PF],[13,`H${t}-L${t}`,NF],[15,`IF(H${t}=0,0,L${t}/H${t}*100)`,PF]].forEach(([c,f,nf])=>{row.getCell(c).value={formula:f};row.getCell(c).numFmt=nf});
  ws.views=[{state:'frozen',ySplit:5,xSplit:2}];
  const w2=wb.addWorksheet('รายการเบิก GFMIS');w2.addRow(['ประเภทการจ่าย','วันที่บันทึก','วันที่ผ่านรายการ','ประเภท','เลขที่เอกสาร','ผู้ขาย','บัญชีธนาคารที่รับเงิน','การอ้างอิง','รหัสงบประมาณ','รายการงบประมาณ','จำนวนเงินขอเบิก','ภาษีหัก ณ ที่จ่าย','ค่าปรับ','ค่าธรรมเนียม','จำนวนเงินสุทธิ']).font={bold:true};
@@ -574,7 +576,8 @@ async function exportX(){if(!S.items.length)return alert('ยังไม่ม�
  const w3=wb.addWorksheet(`สรุป 12 เดือน ปี ${fyOf(S.sel)}`);w3.addRow(['เดือน','จัดสรรสุทธิ','ตัดจ่าย','เบิกสะสม','ค้างเบิก','% เบิก/ตัดจ่าย']).font={bold:true};
  mons(fyOf(S.sel)).forEach(k=>{if(!S.months[k])return w3.addRow([lbl(k),'ไม่มีข้อมูล']);const v=view(k==S.sel?S.items:S.months[k].items,k).t;const rw=w3.addRow([lbl(k),R(v.net),R(v.H),R(v.w),R(v.A),R(v.P)]);[2,3,4,5,6].forEach(c=>rw.getCell(c).numFmt=NF)});[14,18,18,18,18,16].forEach((w,i)=>w3.getColumn(i+1).width=w);
  const w4=wb.addWorksheet('นำส่งเงินคืนคลัง');w4.addRow(['วันที่นำส่ง','เลขที่เอกสาร','หน่วย','ประเภทเงิน','สาเหตุ','รายการงบประมาณ','รหัสงบประมาณ','จำนวนเงิน','หมายเหตุ']).font={bold:true};retL().forEach(r=>{const rw=w4.addRow([fd(r.d),r.doc,r.unit,r.ty,r.rs,r.item?(byId(r.item)||{}).name:'',r.code,r.amt,r.note]);rw.getCell(8).numFmt=NF});[14,18,14,18,26,40,24,16,30].forEach((w,i)=>w4.getColumn(i+1).width=w);
- const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=`รายงานงบประมาณ_${S.sel}.xlsx`;a.click()}
+ [w2,w3,w4].forEach(w=>Object.assign(w.pageSetup,a4('1:1')));
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf]));a.download=`รายงานงบประมาณ_${S.sel}.xlsx`;a.click()}
 
 
 // ---- ตารางที่ 1-3 (ตามแบบฟอร์ม ผคง.ศม.) ----
