@@ -19,7 +19,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 .bar{height:10px;background:#ddd;border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px;background:#2e6bd6}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}.chip{color:#fff;border-radius:10px;padding:1px 9px;font-size:13px;white-space:nowrap}.cg{background:#1e8e4e}.cr{background:#c0392b}button.stg{background:#1e8e4e}button.str{background:#c0392b}.ai{background:#fffbea;border:1px solid #f0d36b;border-radius:6px;padding:8px;margin:8px 0}.wl{background:#eef4ff;border-radius:6px;padding:8px;margin:6px 0}
 </style></head><body>
-<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
+<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="hb" class="o" onclick="hopen()">🕘 ประวัติการแก้ไข / กู้คืน</button><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ Excel</button></header>
 <nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t4" onclick="tab(4)">🔎 ตรวจสอบกับ GFMIS (NFMA46)</button><button id="t5" onclick="tab(5)">🔍 ค้นหาเอกสารที่ตัดงบแล้ว</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
@@ -34,8 +34,8 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <button class="g" onclick="dsClear()">ล้าง</button></div>
 <div id="ds_out"></div></div></section>
 <section id="p0"><div class="card"><b>นำเข้าข้อมูลประจำเดือน (ตัดจ่ายโดยแผนกควบคุมงบประมาณ)</b><div class="row">
-<input type="file" id="fb" accept=".xls,.xlsx,.csv,.pdf,image/*"><button onclick="impBudget()">นำเข้า (Excel / PDF / ภาพถ่าย)</button>
-<small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)<br>ไฟล์ Excel: ระบบหาหัวคอลัมน์ให้เองทุกชีต · ไฟล์ PDF: อ่านตารางในเครื่องได้เลย (ถ้าใส่ Gemini API Key จะใช้ Gemini อ่านภาพ+ข้อความช่วยให้แม่นขึ้น) แล้วตรวจเทียบยอด "รวมทั้งสิ้น" — แสดงตารางให้ตรวจ/แก้ก่อนกดยืนยัน</small></div><div id="st0"></div></div>
+<input type="file" id="fb" accept=".xls,.xlsx,.csv,.pdf,image/*"><button onclick="impBudget()">นำเข้า (Excel / PDF / ภาพถ่าย → Gemini)</button>
+<small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)<br>ไฟล์ PDF: อ่านด้วย Gemini (ภาพ + ข้อความใน PDF) แล้วตรวจเทียบตัวเลขทุกช่องกับข้อความต้นฉบับและยอด "รวมทั้งสิ้น" — แสดงตารางให้ตรวจ/แก้ก่อนกดยืนยัน (ต้องใส่ Gemini API Key)</small></div><div id="st0"></div></div>
 <div class="card"><b>ยกยอด · รับงบจัดสรรเพิ่ม · เทียบเดือนก่อน</b>
 <div class="row"><button class="o" onclick="carryMonth()">⏭ สร้างเดือนถัดไปจากยอดยกมา</button><small>คัดลอกยอดสะสมจากเดือนที่เลือก เพื่อให้บันทึกเบิก/รับจัดสรรต่อเนื่องก่อนได้รายงานจริง — นำเข้ารายงานเดือนนั้นแล้วจะแทนที่ยอดยกมาอัตโนมัติ (ข้ามปีงบประมาณ ยอดจะเริ่ม 0)</small></div>
 <div class="row"><b>รับงบจัดสรรเพิ่ม</b><select id="al_it" style="max-width:300px"></select><input type="date" id="al_d"><input id="al_am" size="14" placeholder="จำนวนเงิน"><input id="al_doc" size="16" placeholder="เลขที่หนังสือ สปช.ทบ."><input id="al_nt" size="24" placeholder="หมายเหตุ"><button class="o" onclick="addAlloc()">+ เพิ่มงบจัดสรร</button></div>
@@ -70,15 +70,63 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="row"><button class="o" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><button class="o" onclick="CL.role?syncNow():signIn()">⟳ ซิงค์ตอนนี้</button><button class="g" onclick="signOut()">ออกจากระบบ</button></div>
 <div class="row"><b>ฝกง.ศม. / ผู้ดูแลเพิ่มเติม</b><input id="ad" size="50" placeholder="อีเมล Gmail คั่นด้วย , (เจ้าของไฟล์เป็นผู้ดูแลอยู่แล้ว)" onchange="S.admins=nm(this.value).toLowerCase().split(/[,;\s]+/).filter(Boolean);save()"></div>
 <small>ลิงก์ให้แผนกการเงิน (ใส่ค่าให้อัตโนมัติ): <span id="cl"></span></small><br><small>แชร์ไฟล์ budget-db.json ใน Drive ให้อีเมลแผนกการเงินเป็น "ผู้แก้ไข" · ผู้ที่ไม่ใช่เจ้าของไฟล์/ผู้ดูแล จะเห็นเฉพาะหน้าแผนกการเงิน</small></div><div class="card"><b>Gemini AI</b><div class="row"><input id="gk" type="password" size="40" placeholder="Gemini API Key" onchange="S.key=this.value;save()"><input id="gm" size="22" onchange="S.model=this.value;save()"></div><small>คีย์เก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</small></div>
-<div class="card"><b>สำรองข้อมูล</b><div class="row"><button onclick="bk()">⬇ สำรอง (JSON)</button><input type="file" id="rf" accept=".json"><button onclick="rs()">กู้คืน</button><button class="r" onclick="if(confirm('ล้างข้อมูลทั้งหมด?')){localStorage.removeItem('bms1');location.reload()}">ล้างข้อมูล</button></div><small>ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ — ใช้สำรอง/กู้คืนเพื่อส่งต่อระหว่างแผนก</small></div></section>
+<div class="card"><b>สำรองข้อมูล</b><div class="row"><button onclick="bk()">⬇ สำรอง (JSON)</button><input type="file" id="rf" accept=".json"><button onclick="rs()">กู้คืน</button><button class="r" onclick="if(confirm('ล้างข้อมูลทั้งหมด?')){localStorage.removeItem('bms1');localStorage.removeItem('bms_hist');location.reload()}">ล้างข้อมูล</button></div><small>ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ — ใช้สำรอง/กู้คืนเพื่อส่งต่อระหว่างแผนก</small></div></section>
 </main>
+<script>
+// ---- ประวัติการแก้ไข / เปรียบเทียบ / กู้คืน ----
+const HK='bms_hist',HC=['led','ret','alloc','loans','nfma'];let HB=null,HL='';
+const HN={months:'ข้อมูลรายเดือน',led:'รายการเบิก',ret:'นำส่งคืน',alloc:'รับจัดสรร',loans:'เงินยืม',nfma:'รายงาน GFMIS'},
+HF={name:'รายการ',code:'รหัสงบประมาณ',unit:'หน่วย',note:'หมายเหตุ',C:'ได้รับจัดสรร',D:'โอนไป',E:'ส่งคืน ทบ.',F:'ขอใช้',G:'ผูกพัน',H:'ตัดจ่าย',amt:'จำนวนเงิน',doc:'เลขที่เอกสาร',d:'วันที่',d1:'วันที่ 1',d2:'วันที่ 2',mk:'เดือน',item:'รายการงบ',net:'ยอดสุทธิ',ty:'ประเภท',title:'ชื่อเรื่อง'};
+const hj=o=>JSON.stringify(o),hc=o=>JSON.parse(hj(o)),hsnap=()=>{const o={months:S.months||{}};HC.forEach(c=>o[c]=S[c]||[]);return hc(o)},
+he=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+hload=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}};
+function hstore(h){h=h.slice(-100);while(h.length){try{localStorage.setItem(HK,hj(h));return}catch(e){h=h.slice(Math.ceil(h.length/4))}}}
+function hbase(){HB=hsnap()}
+function hlist(c,a,b,k,out){const A=new Map(a.map((x,i)=>[x.id,[x,i]])),B=new Map(b.map((x,i)=>[x.id,[x,i]]));
+ new Set([...A.keys(),...B.keys()]).forEach(id=>{const x=A.get(id),y=B.get(id);if(!x||!y||hj(x[0])!=hj(y[0]))out.push({c,k,id,n:x?x[1]:y[1],b:x?x[0]:null,a:y?y[0]:null})})}
+function hdiff(p,q){const out=[];HC.forEach(c=>hlist(c,p[c],q[c],'',out));
+ new Set([...Object.keys(p.months),...Object.keys(q.months)]).forEach(k=>{const x=p.months[k],y=q.months[k];
+  if(!x||!y)return out.push({c:'months',k,b:x||null,a:y||null});hlist('items',x.items||[],y.items||[],k,out);
+  const{items:i1,...m1}=x,{items:i2,...m2}=y;if(hj(m1)!=hj(m2))out.push({c:'meta',k,b:m1,a:m2})});return out}
+function hrec(){try{if(!HB)return hbase();const cur=hsnap(),ch=hdiff(HB,cur);HB=cur;const label=HL;HL='';if(!ch.length)return;
+ let by='';try{by=CL.email||''}catch(e){}const h=hload();h.push({id:U(),t:Date.now(),by,label,ch});hstore(h);hbadge()}catch(e){console.warn(e)}}
+function hbadge(){const b=$('#hb');if(b){const n=hload().filter(e=>!e.ok).length;b.textContent='🕘 ประวัติการแก้ไข / กู้คืน'+(n?` (รอยืนยัน ${n})`:'')}}
+const hmon=k=>k?lbl(k):'',hwhen=t=>new Date(t).toLocaleString('th-TH'),
+hkind=x=>!x.b?'<span class=ok>เพิ่ม</span>':!x.a?'<span class=bad>ลบ</span>':'แก้ไข';
+function hname(x){const o=x.a||x.b||{};if(x.c=='months')return'ข้อมูลเดือน '+hmon(x.k);if(x.c=='meta')return'หัวตารางเดือน '+hmon(x.k);
+ if(x.c=='items')return`${hmon(x.k)}: ${o.name||''}`;return`${HN[x.c]} ${o.doc||o.date||''}`}
+function hval(k,v){if(v==null||v==='')return'-';if(k=='item'){const i=byId(v);return i?i.name:v}if(typeof v=='number')return F(v);if(typeof v=='object')return hj(v).slice(0,120);return String(v)}
+function hrows(x){if(x.c=='months'){const s=m=>m?`${(m.items||[]).length} แถว, ตัดจ่ายรวม ${F((m.items||[]).filter(i=>!i.g).reduce((t,i)=>t+N(i.H),0))}`:'ไม่มีข้อมูล';return[['ทั้งเดือน',s(x.b),s(x.a)]]}
+ const b=x.b||{},a=x.a||{};return[...new Set([...Object.keys(b),...Object.keys(a)])].filter(k=>k!='id'&&hj(b[k])!=hj(a[k])&&!((b[k]==null||b[k]==='')&&(a[k]==null||a[k]===''))).map(k=>[HF[k]||k,hval(k,b[k]),hval(k,a[k])])}
+const htable=ch=>`<table><tr><th>ข้อมูล</th><th>ช่อง</th><th>ก่อนแก้ไข</th><th>หลังแก้ไข</th></tr>${ch.map(x=>hrows(x).map((r,i,l)=>`<tr>${i?'':`<td rowspan=${l.length}>${hkind(x)} ${he(hname(x))}</td>`}<td>${he(r[0])}</td><td style="background:#fdecea">${he(r[1])}</td><td style="background:#e8f5e9">${he(r[2])}</td></tr>`).join('')).join('')}</table>`;
+function hdlg(){let d=$('#hd');if(!d){d=document.createElement('dialog');d.id='hd';d.style.cssText='width:min(960px,94vw);max-height:88vh;overflow:auto;border:1px solid #999;border-radius:8px;padding:16px';document.body.appendChild(d)}if(!d.open)d.showModal();return d}
+function hopen(){const h=hload(),n=h.length;hdlg().innerHTML=`<div class=row><b>ลำดับการแก้ไข (ล่าสุดอยู่บน)</b><button class=g onclick="$('#hd').close()">ปิด</button></div>${n?`<table><tr><th>ลำดับ</th><th>วันเวลา</th><th>เรื่องที่แก้ไข</th><th>สถานะ</th><th></th></tr>${h.map((e,i)=>`<tr><td>${i+1}</td><td>${hwhen(e.t)}<br><small>${he(e.by)}</small></td><td>${e.label?`<b>${he(e.label)}</b><br>`:''}${e.ch.slice(0,3).map(x=>hkind(x)+' '+he(hname(x))).join('<br>')}${e.ch.length>3?`<br><small>และอีก ${e.ch.length-3} รายการ</small>`:''}</td><td>${e.ok?'<span class=ok>✓ ยืนยันแล้ว</span>':'รอยืนยัน'}</td><td><button onclick="hshow('${e.id}')">เปรียบเทียบ</button></td></tr>`).reverse().join('')}</table>`:'<p>ยังไม่มีการแก้ไข ระบบจะเริ่มบันทึกตั้งแต่การแก้ไขครั้งถัดไป</p>'}`}
+function hshow(id){const h=hload(),i=h.findIndex(e=>e.id==id),e=h[i];if(!e)return hopen();
+ hdlg().innerHTML=`<b>การแก้ไขลำดับที่ ${i+1} — ${hwhen(e.t)}</b>${htable(e.ch)}<div class=row>${e.ok?'':`<button class=o onclick="hok('${id}')">ตกลง ยืนยันข้อมูลนี้</button>`}<button class=r onclick="hask('${id}')">กู้คืนเป็นข้อมูลก่อนการแก้ไขนี้</button><button class=g onclick="hopen()">ย้อนกลับ</button></div>`}
+function hok(id){const h=hload(),e=h.find(x=>x.id==id);if(e){e.ok=Date.now();hstore(h);hbadge()}hopen()}
+function hask(id){const h=hload(),i=h.findIndex(e=>e.id==id);if(i<0)return hopen();
+ hdlg().innerHTML=`<b>ยืนยันการกู้คืน</b><p class=bad>จะย้อนการแก้ไขลำดับที่ ${i+1} ถึง ${h.length} รวม ${h.length-i} ครั้ง โดยเรียงจากล่าสุด ตรวจรายการด้านล่างก่อนกดตกลง</p>${h.slice(i).reverse().map((e,j)=>`<small>ลำดับ ${h.length-j} — ${hwhen(e.t)}</small>${htable(e.ch)}`).join('')}<div class=row><button class=r onclick="hdo('${id}')">ตกลง กู้คืนข้อมูล</button><button class=g onclick="hshow('${id}')">ยกเลิก</button></div>`}
+function hdo(id){const h=hload(),i=h.findIndex(e=>e.id==id);if(i<0)return hopen();stash();hrec();
+ let fin=false;try{fin=CL.role=='fin'}catch(e){}const ids={};let skip=0;const all=hload(),from=all.findIndex(e=>e.id==id);
+ all.slice(from).reverse().forEach(e=>[...e.ch].reverse().forEach(x=>{
+  if(fin&&['months','meta','items'].includes(x.c)){skip++;return}
+  if(x.c=='months'){if(x.b)S.months[x.k]=hc(x.b);else delete S.months[x.k];return}
+  const m=S.months[x.k];if(x.c=='meta'){if(m){Object.keys(x.a).forEach(k=>delete m[k]);Object.assign(m,hc(x.b))}return}
+  if(x.c=='items'&&!m){skip++;return}
+  const L=x.c=='items'?(m.items||(m.items=[])):(S[x.c]||(S[x.c]=[])),cur=ids[x.id]||x.id,p=L.findIndex(o=>o.id==cur);
+  if(!x.b){if(p>=0){L.splice(p,1);if(x.c!='items')S.del.push(cur)}}
+  else if(!x.a){const o=hc(x.b);if(x.c!='items'){o.id=U();ids[x.id]=o.id}if(p<0)L.splice(x.n,0,o)}
+  else if(p>=0)L[p]={...hc(x.b),id:cur};else skip++}));
+ const ks=Object.keys(S.months).sort();load(S.months[S.sel]?S.sel:ks.pop()||S.sel);
+ HL=`กู้คืนเป็นข้อมูลก่อนลำดับที่ ${from+1}`;save();render();hopen();alert('กู้คืนข้อมูลแล้ว'+(skip?` (ข้าม ${skip} รายการที่กู้คืนไม่ได้)`:''))}
+</script>
 <script>
 const $=s=>document.querySelector(s),N=v=>{const x=parseFloat(String(v??'').replace(/[,฿\s]/g,''));return isNaN(x)?0:x},R=x=>Math.round(x*100)/100,
 F=x=>R(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),U=()=>Math.random().toString(36).slice(2,9),
 nm=s=>String(s??'').replace(/\s+/g,' ').trim(),cd=s=>String(s??'').replace(/[\s-]/g,''),p2=x=>String(x).padStart(2,'0');
 let S={drive:{cid:'',fid:''},admins:[],alloc:[],ret:[],del:[],cloud:'',title:'',months:{},sel:'',items:[],led:[],map:{},ids:{},sign:{rank:'พ.ท.',name:'วิโรจน์ นำดวงดี',pos:'ฝกง.ศม.',date:''},key:'',model:'gemini-2.5-flash'},P=[];
 try{Object.assign(S,JSON.parse(localStorage.getItem('bms1')||'{}'))}catch(e){}
-const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}queueSync()};
+const save=()=>{stash();try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){alert('บันทึกไม่ได้: '+e.message)}hrec();queueSync()};
 const tab=i=>{[0,1,2,3,4,5].forEach(k=>{$('#p'+k).classList.toggle('hide',k!=i);$('#t'+k).classList.toggle('on',k==i)});render()};
 const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
 fyOf=k=>{const[y,m]=String(k).split('-').map(Number);return m>=10?y+1:y},lbl=k=>TM[+k.split('-')[1]-1]+' '+k.split('-')[0].slice(2),
@@ -89,15 +137,7 @@ function mkey(t){const m=/เดือน\s*([\u0E00-\u0E7F.]+)\s*(\d{2,4})/.exe
 function askKey(){const v=prompt('ไม่พบเดือน/ปีในไฟล์ — ระบุเดือน/ปี พ.ศ. เช่น 11/2569');const m=/(\d{1,2})\D+(\d{2,4})/.exec(v||'');if(!m||m[1]<1||m[1]>12)return'';let y=+m[2];if(y<100)y+=2500;return y+'-'+p2(m[1])}
 function stash(){if(S.sel&&S.months[S.sel])S.months[S.sel]=Object.assign({},S.months[S.sel],{title:S.title,items:S.items})}
 // จัดลำดับ: ค่ามหรสพพิธีต้อนรับฯ (ขี่ม้า) และ (ผสว.ศม.) เป็นรายการย่อยในกลุ่มงบงานกิจการพลเรือน (ก่อนแถวกลุ่ม) — ทำทุกครั้งที่โหลด/นำเข้าเดือน
-const MH=/มหรสพ.*\((ขี่ม้า|ผสว\.?\s*ศม\.?)\)/;
-function mhFix(a){if(!a||!a.length)return;const T=x=>MH.test(nm(x.name)),G=x=>x.g&&/กลุ่มงบงานกิจการพลเรือน/.test(nm(x.name));
- // 1) ถ้าถูกแปลงเป็นแถวหัวกลุ่ม (g) ให้คืนเป็นรายการย่อย โดยกู้ยอดจากเดือนอื่น/ข้อมูลตั้งต้น/ยอดที่แก้ไว้
- a.forEach(x=>{if(!(x.g&&T(x)))return;const n=nm(x.name),ov=x.ov||{};let src=null;
-  Object.values(S.months||{}).some(m=>(m.items||[]).some(y=>!y.g&&nm(y.name)==n&&(src=y)));
-  if(!src&&typeof SEED!=='undefined'){const r=SEED.find(z=>nm(z[0])==n);if(r)src={C:r[1],D:r[2],E:r[3],F:r[4],G:r[5],H:r[6]}}
-  src=src||{};x.g=0;x.code=src.code||'';x.unit=src.unit||'ศม.';x.note=src.note||'';
-  ['C','D','E','F','G','H'].forEach(k=>x[k]=ov[k]!=null?N(ov[k]):N(src[k]));delete x.ov});
- // 2) ย้ายเข้าเป็นรายการย่อยในกลุ่มงบงานกิจการพลเรือน (ก่อนแถวกลุ่ม)
+function mhFix(a){if(!a||!a.length)return;const T=x=>!x.g&&/มหรสพ.*\((ขี่ม้า|ผสว\.?\s*ศม\.?)\)/.test(nm(x.name)),G=x=>x.g&&/กลุ่มงบงานกิจการพลเรือน/.test(nm(x.name));
  if(!a.some(G))return;const b=a.filter(T);if(!b.length)return;const before=a.map(x=>x.id).join();const r=a.filter(x=>!T(x)),gi=r.findIndex(G);r.splice(gi,0,...b);if(r.map(x=>x.id).join()!=before){a.length=0;a.push(...r)}}
 function load(k){S.sel=k;const m=S.months[k]||{title:'',items:[]};S.title=m.title;S.items=m.items;mhFix(S.items);P=[]}
 function pick(v,fy){stash();if(fy)v=Object.keys(S.months).filter(k=>fyOf(k)==v).sort().pop()||(v-1)+'-10';load(v);save();render()}
@@ -387,7 +427,7 @@ const gu=(n,g)=>/ม\.พัน\.?\s*22/.test(n)||/กองร้อย/.test(n
 function fixUnits(items){let b=[];items.forEach(a=>{if(a.g){b.forEach(x=>x.unit=x.unit||gu(x.name,a.name));b=[]}else b.push(a)});return items}
 const idF=x=>Object.assign(x,{id:idFor(x.name)});
 function build(rows){const items=[];let buf=[];const s=k=>buf.reduce((a,r)=>a+r[k],0);
- rows.forEach(r=>{const g=!MH.test(nm(r.name))&&(buf.length&&r.C>0&&Math.abs(r.C-s('C'))<.01&&Math.abs(r.H-s('H'))<.01&&Math.abs(r.F-s('F'))<.01||/^กลุ่มงบ/.test(r.name));
+ rows.forEach(r=>{const g=buf.length&&r.C>0&&Math.abs(r.C-s('C'))<.01&&Math.abs(r.H-s('H'))<.01&&Math.abs(r.F-s('F'))<.01||/^กลุ่มงบ/.test(r.name);
   if(g&&buf.length){items.push(idF({name:r.name,g:1}));buf=[]}else{items.push(idF({g:0,...r}));buf.push(r)}});return fixUnits(items)}
 function apply(items,title,key){stash();const prev=S.months[key]||S.months[Object.keys(S.months).sort().filter(k=>k<key).pop()],old={};
  (prev?prev.items:[]).forEach(o=>{old[nm(o.name)]=o});items.forEach(x=>{const o=old[nm(x.name)];if(o){x.code=x.code||o.code;x.note=x.note||o.note;if(o.unit)x.unit=o.unit}});
@@ -397,7 +437,9 @@ async function impBudget(){const f=$('#fb').files[0];if(!f)return alert('เล�
  try{if(/\.pdf$/i.test(f.name)||f.type=='application/pdf')return await bpPdf(f);let rows=[],title='';
   if(isImg(f)){const a=await gem(f,'อ่านตารางรายการงบประมาณในภาพนี้ ตอบเป็น JSON array เรียงตามลำดับในภาพ แต่ละแถว {"name":ชื่อรายการ,"code":รหัสงบประมาณหรือ"","C":งบที่ได้รับจัดสรร,"D":โอนไป,"E":ส่งคืน ทบ.,"F":ขอใช้,"G":ผูกพัน,"H":ตัดจ่าย,"note":หมายเหตุ} ตัวเลขเป็น number ไม่มีคอมมา ห้ามเดาตัวเลขที่อ่านไม่ออกให้ใส่ 0 รวมแถวกลุ่มงบ/ผลรวมด้วย แต่ไม่ต้องใส่แถว "รวมทั้งสิ้น"');
    rows=a.map(x=>({name:nm(x.name),code:cd(x.code),note:x.note||'',C:N(x.C),D:N(x.D),E:N(x.E),F:N(x.F),G:N(x.G),H:N(x.H)}))}
-  else{const x=await xlBudget(f);rows=x.rows;title=x.title}
+  else{const g=await gridOf(f);title=nm(g[0]?.[0]);let ci=-1;g.slice(0,8).forEach(r=>r.forEach((c,i)=>{if(/รหัส/.test(c))ci=i}));
+   for(const r of g){if(/รวมทั้งสิ้น/.test(r[0]))break;const n=nm(r[1]);if(!n||n=='รายการ'||r[2]===''||isNaN(N(r[2]))||typeof r[2]=='string'&&!/^[\d.,-]+$/.test(r[2].trim()))continue;
+    rows.push({name:n,code:ci>=0?cd(r[ci]):'',note:nm(r[13]),C:N(r[2]),D:N(r[3]),E:N(r[4]),F:N(r[5]),G:N(r[6]),H:N(r[7])})}}
   if(!rows.length)throw Error('ไม่พบรายการในไฟล์');
   const key=mkey(title)||askKey();if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
   if(S.months[key]&&!confirm(`มีข้อมูลเดือน ${lbl(key)} อยู่แล้ว จะเขียนทับ ดำเนินการต่อ?`))return $('#st0').textContent='';
@@ -411,47 +453,23 @@ async function bpRead(f){const L=window.pdfjsLib;if(!L)throw Error('โหลด
  for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),vp=p.getViewport({scale:1}),it=(await p.getTextContent()).items.filter(x=>x.str.trim()).map(x=>{const q=vp.convertToViewportPoint(x.transform[4],x.transform[5]);return{s:x.str.trim(),x:q[0],y:q[1]}}).sort((a,b)=>a.y-b.y),ln=[];
   it.forEach(x=>{const l=ln.at(-1);if(l&&Math.abs(l.y-x.y)<=3)l.c.push(x);else ln.push({y:x.y,c:[x]})});
   const cv=document.createElement('canvas'),v2=p.getViewport({scale:1.8});cv.width=v2.width;cv.height=v2.height;await p.render({canvasContext:cv.getContext('2d'),viewport:v2}).promise;
-  pg.push({ys:ln.map(l=>l.y),cells:ln.map(l=>l.c.sort((a,b)=>a.x-b.x).map(c=>c.s)),img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
+  pg.push({cells:ln.map(l=>l.c.sort((a,b)=>a.x-b.x).map(c=>c.s)),img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
  return pg}
-// ---- อ่าน PDF ในเครื่อง (ไม่ต้องใช้ Gemini): จัดกลุ่มเซลล์ตามบรรทัด/ตำแหน่ง แล้วต่อชื่อรายการที่ขึ้นบรรทัดใหม่ ----
-function bpLocal(pg){const MN=/^\(?-?[\d,]+\.\d{1,2}\)?$/,rows=[];let total=null;const HD=/ได้รับจัดสรร|โอนไป|ผูกพัน|คงเหลือ|ร้อยละ|ลำดับ|ตัดจ่าย|ขอใช้/;
- pg.forEach((p,pi)=>{const dr=[],orp=[];
-  p.cells.forEach((cells,li)=>{const y=(p.ys||[])[li]||li*12,nums=cells.filter(c=>MN.test(c));
-   if(nums.length>=6){let code='';const nmc=cells.filter((c,i)=>{if(MN.test(c)||c=='-')return false;if(/^\d{9,}$/.test(c.replace(/[\s-]/g,''))){code=cd(c);return false}if(i==0&&/^\d{1,4}$/.test(c))return false;return true});
-    dr.push({y,pi,code,parts:[{y,t:nmc.join(' ')}],v:nums.slice(0,6).map(bpVal)})}
-   else if(!nums.length&&!HD.test(cells.join(' ')))orp.push({y,t:cells.filter(c=>!/^\d{1,4}$/.test(c)&&c!='-').join(' ')})});
-  orp.forEach(o=>{if(!o.t)return;let b=null,d=1e9;dr.forEach(r=>{const e=Math.abs(r.y-o.y);if(e<d){d=e;b=r}});if(b&&d<=14)b.parts.push(o)});
-  dr.forEach(r=>{r.parts.sort((a,b)=>a.y-b.y);const name=nm(r.parts.map(x=>x.t).join(' ')),o={name,code:r.code,note:''};['C','D','E','F','G','H'].forEach((k,i)=>o[k]=r.v[i]);
-   if(/^รวมทั้งสิ้น/.test(name)){if(!total)total=o}else if(name)rows.push(o)})});
- return{rows,total}}
-// ---- อ่าน Excel: หาหัวคอลัมน์ (ได้รับจัดสรร/โอนไป/ส่งคืน/ขอใช้/ผูกพัน/ตัดจ่าย) ทุกชีต เลือกชีตที่ได้รายการมากสุด ----
-async function xlBudget(f){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let best={rows:[],title:''};
- for(const sn of wb.SheetNames){const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
-  let title='';for(const r of g.slice(0,12)){const c=r.map(nm).find(s=>mkey(s));if(c){title=c;break}}if(!title)title=nm(g[0]?.[0]);
-  const H={C:/จัดสรร/,D:/โอนไป/,E:/ส่งคืน/,F:/ขอใช้/,G:/ผูกพัน/,H:/ตัดจ่าย/},col={};let nc=-1,ci=-1,nt=-1,hr=-1;
-  g.slice(0,12).forEach((r,ri)=>r.forEach((c,i)=>{const s=nm(c);if(!s||s.length>40)return;for(const k in H)if(col[k]==null&&H[k].test(s)){col[k]=i;hr=Math.max(hr,ri)}if(nc<0&&/^(ชื่อ)?รายการ$/.test(s))nc=i;if(ci<0&&/รหัส/.test(s))ci=i;if(nt<0&&/หมายเหตุ/.test(s))nt=i}));
-  const ok=Object.keys(H).every(k=>col[k]!=null),cc=ok?col:{C:2,D:3,E:4,F:5,G:6,H:7};if(nc<0)nc=1;if(nt<0)nt=13;
-  const rows=[];for(const r of g.slice(ok?hr+1:0)){if(/^รวมทั้งสิ้น/.test(nm(r[0]))||/^รวมทั้งสิ้น/.test(nm(r[nc])))break;
-   const n=nm(r[nc]),cv=r[cc.C];if(!n||n=='รายการ'||cv===''||isNaN(N(cv))||typeof cv=='string'&&!/^[\d.,-]+$/.test(cv.trim()))continue;
-   rows.push({name:n,code:ci>=0?cd(r[ci]):'',note:nm(r[nt]),C:N(cv),D:N(r[cc.D]),E:N(r[cc.E]),F:N(r[cc.F]),G:N(r[cc.G]),H:N(r[cc.H])})}
-  if(rows.length>best.rows.length)best={rows,title}}
- return best}
 async function bpGem(parts){const n={type:'NUMBER'},sc={type:'OBJECT',properties:{title:{type:'STRING'},rows:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},code:{type:'STRING'},note:{type:'STRING'},C:n,D:n,E:n,F:n,G:n,H:n},required:['name','C','D','E','F','G','H']}},total:{type:'OBJECT',properties:{C:n,D:n,E:n,F:n,G:n,H:n}}},required:['rows']};
  for(let t=0;;t++){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent?key=${S.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:sc,maxOutputTokens:65536}})}),j=await r.json();
   if(r.ok){try{return JSON.parse(j.candidates[0].content.parts[0].text)}catch(e){if(t>=2)throw Error('Gemini ตอบกลับไม่ครบ อ่านผลไม่ได้ — ลองใหม่หรือเปลี่ยนรุ่นโมเดลในหน้าตั้งค่า')}}
   else if(t>=2||![429,500,503].includes(r.status))throw Error(j.error?.message||r.status);
   await new Promise(o=>setTimeout(o,2500*(t+1)))}}
 const BPP='คุณคือผู้ช่วยอ่านรายงานผลการใช้จ่ายงบประมาณของส่วนราชการไทย อ่านตารางจาก "ภาพ" ร่วมกับ "ข้อความที่ดึงจาก PDF" (แต่ละบรรทัดคือแถวในตาราง เซลล์คั่นด้วย |) ตอบ JSON: rows = ทุกแถวรายการเรียงตามลำดับในเอกสาร รวมแถวกลุ่มงบ/ผลรวมกลุ่มด้วย ยกเว้นแถว "รวมทั้งสิ้น" ให้ใส่ใน total · C=งบที่ได้รับจัดสรร D=โอนไป E=ส่งคืน ทบ. F=ขอใช้ G=ผูกพัน H=ตัดจ่าย (6 คอลัมน์ตัวเลขแรกหลังชื่อรายการ ไม่ใช่คอลัมน์คำนวณ/คงเหลือ/ร้อยละ) · name=ชื่อรายการ (ชื่อที่ขึ้นบรรทัดใหม่ให้ต่อเป็นรายการเดียว) code=รหัสงบประมาณถ้ามี · ตัวเลขต้องตรงกับข้อความใน PDF ทุกหลัก ห้ามเดา ห้ามปัดเศษ ช่องว่างหรือ "-" = 0 · title=หัวเรื่องรายงานที่มีคำว่า "เดือน ..." ถ้ามีในหน้านี้';
-async function bpPdf(f){const st=$('#st0');
+async function bpPdf(f){const st=$('#st0');if(!S.key)throw Error('ต้องใส่ Gemini API Key (หน้าตั้งค่า) เพื่ออ่านไฟล์ PDF');
  st.textContent='กำลังอ่าน PDF...';const pg=await bpRead(f),txt=pg.map(p=>p.cells.map(c=>c.join(' | ')).join('\n')),hd=pg[0].cells.slice(0,12),tok=new Set(pg.flatMap(p=>p.cells.flat()).filter(s=>BPN.test(s)).map(s=>R(bpVal(s)))),rows=[];let title='',total=null;
- const loc=!S.key;if(loc){st.textContent='กำลังอ่านตารางจาก PDF (ในเครื่อง ไม่ใช้ Gemini)...';const r=bpLocal(pg);rows.push(...r.rows);if(r.total)total=r.total}
- for(let i=0;!loc&&i<pg.length;i+=2){st.textContent=`Gemini กำลังอ่านหน้า ${i+1}-${Math.min(i+2,pg.length)} จาก ${pg.length}...`;
+ for(let i=0;i<pg.length;i+=2){st.textContent=`Gemini กำลังอ่านหน้า ${i+1}-${Math.min(i+2,pg.length)} จาก ${pg.length}...`;
   const parts=[{text:BPP+(i?'\nหัวรายงาน (หน้า 1):\n'+hd.map(c=>c.join(' | ')).join('\n'):'')}];
   for(let j=i;j<Math.min(i+2,pg.length);j++)parts.push({text:`--- หน้า ${j+1} (ข้อความจาก PDF) ---\n`+txt[j]},{inline_data:{mime_type:'image/jpeg',data:pg[j].img}});
   const r=await bpGem(parts);rows.push(...(r.rows||[]));title=title||r.title||'';if(r.total&&BPK.some(k=>N(r.total[k])))total=r.total}
  const key=mkey(hd.map(c=>c.join('')).join(' '))||mkey(title)||askKey();if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
  const rs=rows.map(r=>Object.assign({name:nm(r.name),code:cd(r.code),note:nm(r.note),fx:{}},...BPK.map(k=>({[k]:N(r[k])})))).filter(r=>r.name&&!/^รวมทั้งสิ้น/.test(r.name));
- if(!rs.length)throw Error(loc?'อ่านตารางจาก PDF ไม่พบรายการ — ลองใส่ Gemini API Key (หน้าตั้งค่า) หรือใช้ไฟล์ Excel':'Gemini ไม่พบรายการในไฟล์');BP={key,title:mkey(title)==key?nm(title):'',rows:rs,total,tok,hasT:tok.size>5,file:f.name};bpView()}
+ if(!rs.length)throw Error('Gemini ไม่พบรายการในไฟล์');BP={key,title:mkey(title)==key?nm(title):'',rows:rs,total,tok,hasT:tok.size>5,file:f.name};bpView()}
 function bpChk(r,dup){r.w=[];r.bad={};const b=BP;BPK.forEach(k=>{if(b.hasT&&r[k]&&!r.fx[k]&&!b.tok.has(R(r[k]))){r.bad[k]=1}});
  if(Object.keys(r.bad).length)r.w.push('ตัวเลขไม่พบใน PDF: '+Object.keys(r.bad).map(k=>BPH[k]).join(', '));
  if(R(r.C-r.D-r.E-r.F-r.G-r.H)<-.005)r.w.push('ยอดคงเหลือติดลบ');if(BPK.some(k=>r[k]<0))r.w.push('มีค่าติดลบ');if(dup[r.name]>1)r.w.push('ชื่อรายการซ้ำ')}
@@ -676,7 +694,7 @@ async function backupDay(m,db,mg){const day=new Date().toISOString().slice(0,10)
   if(p){const l=await(await dfetch(`${DR}?q=${encodeURIComponent(`'${p}' in parents and name contains 'budget-db-backup-' and trashed=false`)}&orderBy=${encodeURIComponent('name desc')}&fields=files(id)&pageSize=100&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
    for(const f of(l.files||[]).slice(30))await dfetch(`${DR}/${f.id}?supportsAllDrives=true`,{method:'DELETE'})}}catch(e){}}
 function adopt(d){stash();const p=P;if(d.months&&Object.keys(d.months).length)S.months=d.months;['led','ret','map','del','ids','sign','alloc','loans','admins','nfma','gmap'].forEach(k=>{if(d[k]!==undefined)S[k]=d[k]});
- const ks=Object.keys(S.months).sort();load(S.months[S.sel]?S.sel:ks.pop());P=p;try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}render()}
+ const ks=Object.keys(S.months).sort();load(S.months[S.sel]?S.sel:ks.pop());P=p;try{localStorage.setItem('bms1',JSON.stringify(S))}catch(e){}hbase();render()}
 async function syncNow(){if(!S.drive.fid||!CL.role||CL.busy)return;CL.busy=1;const fid=S.drive.fid,d0=CL.dirty;
  try{stash();const m0=await meta(fid);if(m0.version==CL.ver&&!CL.dirty){ind('☁ ล่าสุดแล้ว '+tmx());return}ind('⟳ กำลังซิงค์...');
   for(let i=0;i<4;i++){
@@ -689,7 +707,7 @@ async function syncNow(){if(!S.drive.fid||!CL.role||CL.busy)return;CL.busy=1;con
   throw Error('มีผู้อื่นบันทึกพร้อมกันหลายครั้ง — ลองซิงค์อีกครั้ง')}
  catch(e){ind('⚠ ซิงค์ไม่สำเร็จ: '+e.message);if(e.auth)$('#gb').classList.remove('hide')}finally{CL.busy=0}}
 const queueSync=()=>{if(S.drive.fid&&CL.role){CL.dirty++;clearTimeout(CL.t);CL.t=setTimeout(syncNow,1500)}};
-function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb),#rs,#apl,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
+function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb):not(#hb),#rs,#apl,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
 async function connect(){const fid=S.drive.fid;ind('⟳ กำลังเชื่อมต่อ Google Drive...');
  const[m,u]=await Promise.all([meta(fid),dfetch('https://www.googleapis.com/oauth2/v3/userinfo').then(r=>r.json())]),em=String(u.email||'').toLowerCase();
  if(!m.capabilities.canEdit)throw Error('บัญชี '+em+' มีสิทธิ์ดูอย่างเดียว — ให้เจ้าของแชร์ไฟล์เป็น "ผู้แก้ไข"');
@@ -997,5 +1015,5 @@ function renderW(){const el=$('#wz');if(!el)return;const linked=relink();if(link
   ${pd.length?`<b>ค้างเบิกสูงสุด</b><table><tr><th>รายการ</th><th>หน่วย</th><th>ค้างเบิก</th></tr>${pd.slice(0,10).map(r=>`<tr><td>${r.it.name}</td><td>${r.it.unit}</td><td class=n>${F(r.A)}</td></tr>`).join('')}</table>`:''}
   <div class=row><button class=o onclick="exportPdf()">🖨 รายงาน PDF</button><button onclick="exportP()">📑 PowerPoint</button><button onclick="exportT()">⬇ ตารางที่ 1-3 (Excel)</button><button class=g onclick="wGo(1)">เริ่มรอบใหม่</button></div>`+nx(1,0)}
  el.innerHTML=h}
-init();save();tab(3);gate();
+init();save();hbadge();tab(3);gate();
 </script></body></html>
