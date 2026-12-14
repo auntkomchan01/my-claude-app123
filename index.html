@@ -120,6 +120,7 @@ function hdo(id){const h=hload(),i=h.findIndex(e=>e.id==id);if(i<0)return hopen(
  const ks=Object.keys(S.months).sort();load(S.months[S.sel]?S.sel:ks.pop()||S.sel);
  HL=`กู้คืนเป็นข้อมูลก่อนลำดับที่ ${from+1}`;save();render();hopen();alert('กู้คืนข้อมูลแล้ว'+(skip?` (ข้าม ${skip} รายการที่กู้คืนไม่ได้)`:''))}
 </script>
+<style>#tb tr.G[style],#tb tr.G[style] td{background:var(--gc)!important;color:#111}</style>
 <script>
 const $=s=>document.querySelector(s),N=v=>{const x=parseFloat(String(v??'').replace(/[,฿\s]/g,''));return isNaN(x)?0:x},R=x=>Math.round(x*100)/100,
 F=x=>R(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),U=()=>Math.random().toString(36).slice(2,9),
@@ -140,9 +141,31 @@ function impKey(found){const v=$('#imk').value;if(!v)return found||askKey();
  if(found&&found!=v&&!confirm(`ไฟล์ระบุเดือน ${lbl(found)} แต่เลือกนำเข้าเป็นเดือน ${lbl(v)} ดำเนินการต่อ?`))return null;return v}
 function impMonths(){const fy=fyOf(S.sel);$('#imk').insertAdjacentHTML('beforeend',[fy+1,fy,fy-1,fy-2].map(y=>`<optgroup label="ปีงบประมาณ ${y}">${mons(y).map(k=>`<option value="${k}">${lbl(k)}</option>`).join('')}</optgroup>`).join(''))}
 function stash(){if(S.sel&&S.months[S.sel])S.months[S.sel]=Object.assign({},S.months[S.sel],{title:S.title,items:S.items})}
-// จัดลำดับ: ค่ามหรสพพิธีต้อนรับฯ (ขี่ม้า) และ (ผสว.ศม.) เป็นรายการย่อยในกลุ่มงบงานกิจการพลเรือน (ก่อนแถวกลุ่ม) — ทำทุกครั้งที่โหลด/นำเข้าเดือน
-function mhFix(a){if(!a||!a.length)return;const T=x=>!x.g&&/มหรสพ.*\((ขี่ม้า|ผสว\.?\s*ศม\.?)\)/.test(nm(x.name)),G=x=>x.g&&/กลุ่มงบงานกิจการพลเรือน/.test(nm(x.name));
- if(!a.some(G))return;const b=a.filter(T);if(!b.length)return;const before=a.map(x=>x.id).join();const r=a.filter(x=>!T(x)),gi=r.findIndex(G);r.splice(gi,0,...b);if(r.map(x=>x.id).join()!=before){a.length=0;a.push(...r)}}
+// จัดกลุ่มงบช่วงท้ายตารางตามแบบรายงาน (แถวกลุ่ม = ยอดรวมของรายการที่อยู่เหนือขึ้นไป) — ทำทุกครั้งที่โหลด/นำเข้าเดือน
+const GSPEC=[
+ [/เทิดทูนสถาบัน/,'กลุ่มงบงานการเทิดทูนสถาบันหลักของชาติ',[/จิตอาสา/,/ชุดปฏิบัติการ.*เทิดทูน/],'#D9D2E9'],
+ [/กลุ่มงบงานกิจการพลเรือน/,'กลุ่มงบงานกิจการพลเรือน',[/^ชุดปฏิบัติการกิจการพลเรือน(?!.*เทิดทูน)/],'#D9D2E9'],
+ [/บริการและสวัสดิการ/,'กลุ่มงบงานบริการและสวัสดิการ',[/มหรสพ.*กรม\.\s*นร/,/มหรสพ.*ขี่ม้า/,/มหรสพ.*กบร/,/มหรสพ.*ผสว/,/มหรสพ.*ม\.\s*พัน/,/มหรสพ.*ประดับเครื่องหมาย/,/ฮอกกี้/],'#EFEFEF'],
+ [/ส่งกำลังและซ่อมบำรุง/,'กลุ่มงบงานส่งกำลังและซ่อมบำรุงยุทโธปกรณ์',[/สป\.?\s*3.*\(ศม/,/สป\.?\s*3.*\(รร/,/แบบพิมพ์/,/โทรศัพท์ทางไกล/,/เครื่องประกอบเครื่องแต่งกาย/,/ยานพาหนะสาย/],'#CDB5A0'],
+ [/การศึกษาทั่วไป/,'กลุ่มงบงานการศึกษาทั่วไป',[/^ค่+าตอบแทน$/,/^ค่าสาธารณูปโภค/,/^ค่าใช้สอยอื่น/,/^ค่าวัสดุ$/],'#F2F4C4'],
+ [/พิทักษ/,'กลุ่มงบงานการพิทักษ์สถาบันหลักของชาติ',[/สร้างเครือข่ายเยาวชน/],'#D9D2E9'],
+ [/กลุ่มงบ.*ยาเสพติด/,'กลุ่มงบงานการป้องกันยาเสพติด',[/จัดตั้งเครือข่าย.*ยาเสพติด/,/ฝึกอบรม.*ยาเสพติด/,/รณรงค์.*ยาเสพติด/],'#D9D2E9']];
+const DRUG=['โครงการจัดตั้งเครือข่ายและระบบป้องกันยาเสพติดฯ','โครงการฝึกอบรมการป้องกันภัยยาเสพติด','โครงการรณรงค์ประชาสัมพันธ์การป้องกันยาเสพติดฯ'];
+const gcol=n=>{const g=GSPEC.find(x=>x[0].test(nm(n)));return g?g[3]:''};
+function mhFix(a){if(!a||!a.length)return;
+ const st=a.findIndex(x=>x.g&&/กลุ่มงบงานยุทธการ/.test(nm(x.name)))+1;if(!st)return;
+ const tail=a.slice(st);if(![1,2].every(k=>tail.some(x=>x.g&&GSPEC[k][0].test(nm(x.name)))))return;
+ const B=GSPEC.map(()=>({m:[],x:[],g:null})),other=[];let buf=[];
+ const rank=(x,k)=>GSPEC[k][2].findIndex(r=>r.test(nm(x.name)));
+ const put=(x,cur)=>{const k=GSPEC.findIndex((_,i)=>rank(x,i)>=0);if(k>=0)B[k].m.push(x);else if(cur>=0)B[cur].x.push(x);else other.push(x)};
+ tail.forEach(x=>{if(!x.g)return buf.push(x);const k=GSPEC.findIndex(g=>g[0].test(nm(x.name)));
+  if(k>=0){B[k].g=x;buf.forEach(y=>put(y,k))}else{buf.forEach(y=>put(y,-1));other.push(x)}buf=[]});
+ buf.forEach(y=>put(y,-1));
+ if(!tail.some(x=>/ยาเสพติด/.test(nm(x.name))))DRUG.forEach(n=>B[6].m.push({id:idFor(n),name:n,g:0,code:'',unit:'ศม.',note:'',C:0,D:0,E:0,F:0,G:0,H:0}));
+ const out=a.slice(0,st);
+ B.forEach((b,k)=>{if(!b.g&&!b.m.length&&!b.x.length)return;b.m.sort((p,q)=>rank(p,k)-rank(q,k));
+  out.push(...b.m,...b.x,b.g||{id:idFor(GSPEC[k][1]),name:GSPEC[k][1],g:1})});
+ out.push(...other);a.length=0;a.push(...out)}
 function load(k){S.sel=k;const m=S.months[k]||{title:'',items:[]};S.title=m.title;S.items=m.items;mhFix(S.items);P=[]}
 function pick(v,fy){stash();if(fy)v=Object.keys(S.months).filter(k=>fyOf(k)==v).sort().pop()||(v-1)+'-10';load(v);save();render()}
 const all=()=>Object.keys(S.months).sort().map(k=>k==S.sel?S.items:S.months[k].items),
@@ -160,8 +183,8 @@ function view(items=S.items,key=S.sel){const fy=fyOf(key),w={};
 const pc=x=>F(x)+'%',bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>=99.995?'#1e8e4e':'#2e6bd6'}"></i></div>`,
 st=r=>r.H===0&&r.w===0?'':Math.abs(r.A)<.005?'<span class=ok>✓ สมดุล</span>':r.A>0?'<span class=bad>ค้างเบิก</span>':'<span class=bad>เบิกเกินตัดจ่าย</span>';
 // ---- แสดงผล ----
-// แสดงแถวกลุ่มเป็น "หัวกลุ่ม" เหนือรายการของกลุ่มนั้น (ลำดับข้อมูลและยอดรวมคำนวณเหมือนเดิม)
-function headFirst(rows){const o=[];let b=[];rows.forEach(r=>{if(r.it.g){o.push(Object.assign({},r,{cnt:b.length}),...b);b=[]}else b.push(r)});if(b.length)o.push({loose:1,it:{name:'รายการยังไม่จัดกลุ่ม'}},...b);return o}
+// แสดงตามลำดับแบบรายงาน: แถวกลุ่มงบอยู่ใต้รายการของกลุ่ม (cnt = จำนวนรายการในกลุ่ม ใช้ทำสูตร SUM)
+function headFirst(rows){let c=0;return rows.map(r=>{if(r.it.g){const o=Object.assign({},r,{cnt:c});c=0;return o}c++;return r})}
 // ---- ล้างข้อมูลประจำเดือน (กรณีลงข้อมูลผิดเดือน / ลงล่วงหน้าผิดพลาด) พร้อมกู้คืนครั้งล่าสุด ----
 const clrData=k=>({led:S.led.filter(l=>lk(l)==k),ret:S.ret.filter(r=>String(r.d).slice(0,7)==k),alloc:S.alloc.filter(a=>a.mk==k)}),
  trash=()=>{try{return JSON.parse(localStorage.getItem('bms_trash'))}catch(e){return null}},
@@ -193,9 +216,9 @@ function selbar(){const ks=Object.keys(S.months),cur=fyOf(S.sel),d=new Date(),fy
  $('#sel').innerHTML=`<div class=row><b>ปีงบประมาณ</b><select onchange="pick(this.value,1)">${fys.map(y=>`<option value=${y} ${y==cur?'selected':''}>${y}</option>`).join('')}</select><small>ปีงบประมาณ ${cur} = ต.ค. ${cur-2501} – ก.ย. ${cur-2500} · เลือกเดือนที่ต้องการดู (สีเทา = ยังไม่มีข้อมูล)</small></div><table><tr><th></th>${ms.map(k=>`<th><button class="${k==S.sel?'':S.months[k]?'o':'g'}" onclick="pick('${k}')">${lbl(k)}</button>${!S.months[k]&&S.led.some(l=>lk(l)==k)?'<br><small class=bad>รอตัดจ่าย</small>':''}</th>`).join('')}</tr>`+rw('จัดสรรสุทธิ',t=>F(t.net))+rw('ตัดจ่าย (ควบคุมงบฯ)',t=>F(t.H))+rw('เบิกสะสม (การเงิน)',t=>F(t.w))+rw('ค้างเบิก',t=>F(t.A))+rw('% เบิก/ตัดจ่าย',t=>pc(t.P))+'</table>'+clrBar()}
 function render(){loanSync();selbar();gfRender();dsRender();$('#gk').value=S.key;$('#dc').value=S.drive.cid||'';$('#df').value=S.drive.fid||'';$('#ad').value=(S.admins||[]).join(', ');$('#cl').textContent=S.drive.fid&&S.drive.cid?location.href.split(/[?#]/)[0]+'?fid='+S.drive.fid+'&cid='+encodeURIComponent(S.drive.cid):'';$('#gm').value=S.model;$('#ttl').textContent=S.items.length?S.title+((S.months[S.sel]||{}).carried?' ⏭ (ยกยอดจากเดือนก่อน — รอนำเข้ารายงานจริง)':''):`ยังไม่มีข้อมูลเดือน ${lbl(S.sel)} — นำเข้าไฟล์ประจำเดือน`;
  const {rows,t,un}=view(),q=nm($('#q').value);let h='<table><tr><th rowspan=2>ลำดับ</th><th rowspan=2>รายการ</th><th rowspan=2>รหัสงบประมาณ</th><th rowspan=2>หน่วย</th><th rowspan=2>งบจัดสรร<br>(เพิ่มเดือนนี้)</th><th colspan=2>ลดเดือนนี้</th><th colspan=3>การดำเนินการ</th><th rowspan=2>คงเหลือ</th><th rowspan=2>ร้อยละตัดจ่าย</th><th rowspan=2>เบิกแล้ว<br>(การเงิน สะสม)</th><th rowspan=2>ค้างเบิก</th><th rowspan=2>หมายเหตุ</th><th rowspan=2>จัดการ</th></tr><tr><th>โอนไป</th><th>ส่งคืน ทบ.</th><th>ขอใช้</th><th>ผูกพัน</th><th>ตัดจ่าย</th></tr>',i=0;
- headFirst(rows).forEach(r=>{const it=r.it;if(r.loose){h+=`<tr class=G><td></td><td colspan=15>${it.name}</td></tr>`;return}if(!it.g)i++;if(q&&!it.g&&!(it.name+(it.code||'')).includes(q))return;
+ headFirst(rows).forEach(r=>{const it=r.it;if(r.loose){h+=`<tr class=G><td></td><td colspan=15>${it.name}</td></tr>`;return}i++;if(q&&!it.g&&!(it.name+(it.code||'')).includes(q))return;
   const c=k=>it.g?`<td><input class=gi style="${it.ov&&it.ov[k]!=null?'background:#ffe066;font-weight:700':''}" title="ผลรวมอัตโนมัติ ${F(r.auto[k])} — ล้างช่องเพื่อกลับไปใช้ผลรวม" value="${F(r[k])}" onchange="edG('${it.id}','${k}',this.value)"></td>`:`<td><input value="${F(r[k])}" onchange="ed('${it.id}','${k}',this.value)"></td>`;
-  h+=`<tr class="${it.g?'G':''}"><td align=center>${it.g?'':i}</td><td>${it.name}</td><td>${it.g?'':`<input style="text-align:left;width:190px" value="${it.code||''}" onchange="ed('${it.id}','code',this.value)">`}</td><td>${it.g?'':`<select onchange="ed('${it.id}','unit',this.value)">${UN.map(u=>`<option ${u==it.unit?'selected':''}>${u}</option>`).join('')}</select>`}</td>${['C','D','E','F','G','H'].map(c).join('')}<td class=n>${F(r.I)}</td><td class=n>${pc(r.J)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td>${it.g?'':`<input style="text-align:left" value="${it.note||''}" onchange="ed('${it.id}','note',this.value)">`}</td><td style="white-space:nowrap">${it.g?`<button class=o style="padding:2px 6px" title="แทรกรายการใหม่ในกลุ่มนี้ (ต่อท้ายกลุ่ม)" onclick="insRow('${it.id}',0,1)">＋รายการ</button>${it.ov?` <button class=g style="padding:2px 6px" title="ยกเลิกค่าที่แก้เอง กลับไปใช้ผลรวมอัตโนมัติ" onclick="rstG('${it.id}')">↺</button>`:''}`:`<button class=o style="padding:2px 6px" title="แทรกรายการใหม่ใต้แถวนี้" onclick="insRow('${it.id}')">＋รายการ</button> <button class=g style="padding:2px 6px" title="จบกลุ่มงบที่แถวนี้ (หัวกลุ่มจะแสดงเหนือรายการ)" onclick="insRow('${it.id}',1)">＋กลุ่ม</button>`} <button class=r style="padding:2px 6px" onclick="delRow('${it.id}')">🗑</button></td></tr>`});
+  h+=`<tr class="${it.g?'G':''}" ${it.g&&gcol(it.name)?`style="--gc:${gcol(it.name)}"`:''}><td align=center>${i}</td><td>${it.name}</td><td>${it.g?'':`<input style="text-align:left;width:190px" value="${it.code||''}" onchange="ed('${it.id}','code',this.value)">`}</td><td>${it.g?'':`<select onchange="ed('${it.id}','unit',this.value)">${UN.map(u=>`<option ${u==it.unit?'selected':''}>${u}</option>`).join('')}</select>`}</td>${['C','D','E','F','G','H'].map(c).join('')}<td class=n>${F(r.I)}</td><td class=n>${pc(r.J)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td>${it.g?'':`<input style="text-align:left" value="${it.note||''}" onchange="ed('${it.id}','note',this.value)">`}</td><td style="white-space:nowrap">${it.g?`<button class=o style="padding:2px 6px" title="แทรกรายการใหม่ในกลุ่มนี้ (ต่อท้ายกลุ่ม)" onclick="insRow('${it.id}',0,1)">＋รายการ</button>${it.ov?` <button class=g style="padding:2px 6px" title="ยกเลิกค่าที่แก้เอง กลับไปใช้ผลรวมอัตโนมัติ" onclick="rstG('${it.id}')">↺</button>`:''}`:`<button class=o style="padding:2px 6px" title="แทรกรายการใหม่ใต้แถวนี้" onclick="insRow('${it.id}')">＋รายการ</button> <button class=g style="padding:2px 6px" title="จบกลุ่มงบที่แถวนี้ (แถวกลุ่มจะอยู่ใต้รายการ)" onclick="insRow('${it.id}',1)">＋กลุ่ม</button>`} <button class=r style="padding:2px 6px" onclick="delRow('${it.id}')">🗑</button></td></tr>`});
  h+=`<tr class=T><td colspan=4>รวมทั้งสิ้น</td>${['C','D','E','F','G','H','I'].map(k=>`<td class=n>${F(t[k])}</td>`).join('')}<td class=n>${pc(t.J)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td></td><td></td></tr></table>`;$('#tb').innerHTML=S.items.length?h:'';
  const its=ref(),opt=v=>`<option value="">-- เลือกรายการงบประมาณ --</option>`+its.map(a=>`<option value="${a.id}" ${a.id==v?'selected':''}>${a.name}</option>`).join('');
  fillIt();xuMonths();
@@ -563,11 +586,11 @@ async function exportX(){if(!S.items.length)return alert('ยังไม่ม�
  for(let r=3;r<=5;r++)for(let c=1;c<=15;c++){const x=ws.getCell(r,c);x.font=fn(15,1);x.fill=fill('FFFFFFCC');x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
  const r0=6,gr=[],list=headFirst(rows);let seq=0;
  list.forEach((r,i)=>{const n=r0+i,it=r.it,row=ws.getRow(n);if(r.loose){row.getCell(2).value=it.name;row.getCell(2).font=fn(16,1);return}const nt=`(C${n}-D${n}-E${n})`;
-  const set=(c,v,nf)=>{const x=row.getCell(c);x.value=v;x.border=bd;x.font=fn(16,it.g);x.alignment={vertical:'middle',shrinkToFit:true};if(it.g)x.fill=fill('FFFF8080');if(nf){x.numFmt=nf;x.alignment={horizontal:'right',vertical:'middle',shrinkToFit:true}}};
-  set(1,it.g?null:++seq);row.getCell(1).alignment={horizontal:'center'};set(2,it.name);
-  ['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,it.g?{formula:r.cnt?`SUM(${k}${n+1}:${k}${n+r.cnt})`:'0',result:r[k]}:R(r[k]),NF));
+  const set=(c,v,nf)=>{const x=row.getCell(c);x.value=v;x.border=bd;x.font=fn(16,it.g);x.alignment={vertical:'middle',shrinkToFit:true};if(it.g)x.fill=fill(gcol(it.name)?'FF'+gcol(it.name).slice(1):'FFFF8080');if(nf){x.numFmt=nf;x.alignment={horizontal:'right',vertical:'middle',shrinkToFit:true}}};
+  set(1,++seq);row.getCell(1).alignment={horizontal:'center'};set(2,it.name);
+  ['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,it.g?{formula:r.cnt?`SUM(${k}${n-r.cnt}:${k}${n-1})`:'0',result:r[k]}:R(r[k]),NF));
   set(9,{formula:`C${n}-D${n}-E${n}-F${n}-G${n}-H${n}`,result:r.I},NF);set(10,{formula:`IF(${nt}=0,0,(F${n}+G${n}+H${n})/${nt}*100)`,result:r.J},PF);set(11,it.code||'');
-  set(12,it.g?{formula:r.cnt?`SUM(L${n+1}:L${n+r.cnt})`:'0',result:r.w}:R(r.w),NF);set(13,{formula:`H${n}-L${n}`,result:r.A},NF);set(14,it.note||'');const ln=String(it.code||'').split('\n').length;row.height=20*ln;if(ln>1)row.getCell(11).alignment={wrapText:true,vertical:'middle'};set(15,{formula:`IF(H${n}=0,0,L${n}/H${n}*100)`,result:r.P},PF);
+  set(12,it.g?{formula:r.cnt?`SUM(L${n-r.cnt}:L${n-1})`:'0',result:r.w}:R(r.w),NF);set(13,{formula:`H${n}-L${n}`,result:r.A},NF);set(14,it.note||'');const ln=String(it.code||'').split('\n').length;row.height=20*ln;if(ln>1)row.getCell(11).alignment={wrapText:true,vertical:'middle'};set(15,{formula:`IF(H${n}=0,0,L${n}/H${n}*100)`,result:r.P},PF);
   if(it.g)gr.push(n)});
  const t=r0+list.length,row=ws.getRow(t);ws.mergeCells(`A${t}:B${t}`);
  for(let c=1;c<=15;c++){const x=row.getCell(c);x.fill=fill('FF99CCFF');x.font=fn(16,1);x.border=bd;x.alignment={vertical:'middle',shrinkToFit:true};if((c>=3&&c<=9)||c==12){const L=String.fromCharCode(64+c);x.value={formula:'SUM('+gr.map(g=>L+g).join(',')+')'};x.numFmt=NF}}
