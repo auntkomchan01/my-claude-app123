@@ -19,7 +19,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 .bar{height:10px;background:#ddd;border-radius:5px;min-width:70px}.bar i{display:block;height:100%;border-radius:5px;background:#2e6bd6}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.ok{color:#1e8e4e}.bad{color:#c0392b}small{color:#666}.hide{display:none}.chip{color:#fff;border-radius:10px;padding:1px 9px;font-size:13px;white-space:nowrap}.cg{background:#1e8e4e}.cr{background:#c0392b}button.stg{background:#1e8e4e}button.str{background:#c0392b}.ai{background:#fffbea;border:1px solid #f0d36b;border-radius:6px;padding:8px;margin:8px 0}.wl{background:#eef4ff;border-radius:6px;padding:8px;margin:6px 0}
 </style></head><body>
-<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="hb" class="o" onclick="hopen()">🕘 ประวัติการแก้ไข / กู้คืน</button><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ รายงาน Excel (A4)</button></header>
+<header><h1>ระบบควบคุมงบประมาณ ศม. และ นขต.ศม.</h1><span id="sy" style="font-size:13px"></span><button id="hb" class="o" onclick="hopen()">🕘 ประวัติการแก้ไข / กู้คืน</button><button id="rp4" class="o" onclick="meetingReport()">📄 รายงานเข้าที่ประชุม (การเงิน)</button><button id="gb" class="o hide" onclick="signIn()">🔐 เข้าสู่ระบบ Google</button><select id="rs"><option value="a">พรีเซนต์: ภาพรวมทั้งหมด</option><option value="b">เฉพาะแผนกควบคุมงบประมาณ</option><option value="f">เฉพาะแผนกการเงิน</option></select><label id="apl" style="font-size:13px"><input type="checkbox" id="apx"> แนบภาคผนวก</label><button onclick="present()">▶ นำเสนอ</button><button onclick="exportPdf()">🖨 PDF</button><button onclick="exportP()">📑 PowerPoint</button><button class="o" onclick="exportX()">⬇ รายงาน Excel (A4)</button></header>
 <nav><button id="t3" onclick="tab(3)">🧭 ตัดเบิกทีละขั้น</button><button id="t0" onclick="tab(0)">แผนกควบคุมงบประมาณ (ตัดจ่าย)</button><button id="t1" onclick="tab(1)">แผนกการเงิน (เบิกเงิน GFMIS)</button><button id="t4" onclick="tab(4)">🔎 ตรวจสอบกับ GFMIS (NFMA46)</button><button id="t5" onclick="tab(5)">🔍 ค้นหาเอกสารที่ตัดงบแล้ว</button><button id="t2" onclick="tab(2)">ตั้งค่า / สำรองข้อมูล</button></nav>
 <main>
 <div class="card" id="sel"></div>
@@ -810,7 +810,7 @@ async function syncNow(){if(!S.drive.fid||!CL.role||CL.busy)return;CL.busy=1;con
   throw Error('มีผู้อื่นบันทึกพร้อมกันหลายครั้ง — ลองซิงค์อีกครั้ง')}
  catch(e){ind('⚠ ซิงค์ไม่สำเร็จ: '+e.message);if(e.auth)$('#gb').classList.remove('hide')}finally{CL.busy=0}}
 const queueSync=()=>{if(S.drive.fid&&CL.role){CL.dirty++;clearTimeout(CL.t);CL.t=setTimeout(syncNow,1500)}};
-function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb):not(#hb),#rs,#apl,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
+function applyRole(){if(CL.role=='fin'){document.querySelectorAll('header button:not(#gb):not(#hb):not(#rp4),#rs,#apl,#t0,#t2').forEach(e=>e.classList.add('hide'));$('#p0').classList.add('hide');tab(3)}else tab(3);ind(CL.role=='fin'?'👤 แผนกการเงิน':'👤 ฝกง.ศม. (ผู้ดูแลระบบ)')}
 async function connect(){const fid=S.drive.fid;ind('⟳ กำลังเชื่อมต่อ Google Drive...');
  const[m,u]=await Promise.all([meta(fid),dfetch('https://www.googleapis.com/oauth2/v3/userinfo').then(r=>r.json())]),em=String(u.email||'').toLowerCase();
  if(!m.capabilities.canEdit)throw Error('บัญชี '+em+' มีสิทธิ์ดูอย่างเดียว — ให้เจ้าของแชร์ไฟล์เป็น "ผู้แก้ไข"');
@@ -1119,4 +1119,81 @@ function renderW(){const el=$('#wz');if(!el)return;const linked=relink();if(link
   <div class=row><button class=o onclick="exportPdf()">🖨 รายงาน PDF</button><button onclick="exportP()">📑 PowerPoint</button><button onclick="exportT()">⬇ ตารางที่ 1-3 (Excel)</button><button class=g onclick="wGo(1)">เริ่มรอบใหม่</button></div>`+nx(1,0)}
  el.innerHTML=h}
 init();save();hbadge();impMonths();tab(3);gate();
-</script></body></html>
+</script><script>
+/* รายงานเข้าที่ประชุมแผนกการเงิน (A4 แนวนอน ไม่เกิน 4 หน้า) */
+function meetingReport(){
+if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้ — นำเข้าไฟล์ก่อน');
+const k=S.sel,fy=fyOf(k),{rows,t}=view(),{o:rt,u:rtU}=retBy(k),list=rows.filter(r=>!r.it.g),
+x=v=>String(v??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])),
+add=(a,f)=>R(a.reduce((s,r)=>s+(+f(r)||0),0)),pc=(a,b)=>b?F(a/b*100)+'%':'-',
+ret=r=>rt[r.it.id]||0,paid=r=>R(r.w-ret(r)),out=r=>R(r.H-paid(r));
+let buf=[];const all=[];
+rows.forEach(r=>{if(r.it.g){all.push({r,p:add(buf,paid),g:1});buf=[]}else{buf.push(r);all.push({r,p:paid(r)})}});
+const tp=R(t.w-add(list,ret));
+const td=(v,c='n')=>`<td class="${c}">${v}</td>`,
+tbl=(head,body)=>`<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+const HD=['ลำดับ','รายการ','หน่วย','จัดสรรสุทธิ','ขอใช้+ผูกพัน','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','คงเหลือ','ใช้จ่าย %','เบิกจ่าย %'];
+const line=(no,name,unit,r,p,cls)=>`<tr class="${cls}">${td(no,'c')}${td(x(name),'l')}${td(x(unit),'c')}${[r.net,R(r.F+r.G),r.H,p,R(r.H-p),r.I].map(v=>td(F(v))).join('')}${td(F(r.J)+'%')}${td(pc(p,r.net))}</tr>`;
+let no=0;const body=all.map(a=>line(a.g?'':++no,a.r.it.name,a.g?'':a.r.it.unit,a.r,a.p,a.g?'g':''));
+const total=line('','รวมทั้งสิ้น','',t,tp,'t');
+const kpi=`<div class="k">${[['จัดสรรสุทธิ',F(t.net)],['ผลการใช้จ่าย',F(R(t.F+t.G+t.H))+' ('+F(t.J)+'%)'],['ตัดจ่าย',F(t.H)],['เบิกจ่ายแล้ว',F(tp)+' ('+pc(tp,t.net)+')'],['ค้างเบิก',F(R(t.H-tp))],['คงเหลือ',F(t.I)]].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('')}</div>`;
+
+/* รายหน่วย + สมดุล */
+const units=[...new Set(list.map(r=>r.it.unit||'ไม่ระบุ'))];
+const uRow=(n,a,extra,cls='')=>{const net=add(a,r=>r.net),use=add(a,r=>r.F+r.G+r.H),H=add(a,r=>r.H),p=R(add(a,paid)-extra);return `<tr class="${cls}">${td(x(n),'l')}${[net,use,H,p,R(H-p)].map(v=>td(F(v))).join('')}${td(pc(use,net))}${td(pc(p,net))}${td(pc(p,H))}</tr>`};
+const uT=tbl(['หน่วย','จัดสรรสุทธิ','ใช้จ่าย','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','ใช้จ่าย %','เบิกจ่าย %','เบิก/ตัดจ่าย %'],
+units.map(u=>uRow(u,list.filter(r=>(r.it.unit||'ไม่ระบุ')==u),rtU[u]||0)).join('')+uRow('รวม',list,0,'t'));
+const act=list.filter(r=>r.H||paid(r)),ok=act.filter(r=>Math.abs(out(r))<.005),bad=act.filter(r=>Math.abs(out(r))>=.005).sort((a,b)=>Math.abs(out(b))-Math.abs(out(a)));
+const pct=r=>{if(!r.H)return'-';let v=paid(r)/r.H*100;if(v<100)v=Math.min(v,99.99);else v=Math.max(v,100.01);return F(v)+'%'};
+const due=add(bad.filter(r=>out(r)>0),out),over=-add(bad.filter(r=>out(r)<0),out);
+const p3=`<h3>1. สรุปผลเบิกจ่ายรายหน่วย</h3>${uT}
+<h3>2. ตรวจสอบความสมดุล (เบิกแล้ว เทียบ ตัดจ่าย) — ได้ 100% ${ok.length} รายการ · ไม่ได้ 100% ${bad.length} รายการ · ยังไม่มีการตัดจ่าย ${list.length-act.length} รายการ</h3>
+<h4>รายการที่ไม่ได้ 100% — ค้างเบิกรวม ${F(due)} บาท${over?` · เบิกเกินตัดจ่ายรวม ${F(over)} บาท`:''}</h4>
+${bad.length?tbl(['รายการ','หน่วย','ตัดจ่าย','เบิกแล้ว','ร้อยละ','หมายเหตุ'],bad.map(r=>`<tr>${td(x(r.it.name),'l')}${td(x(r.it.unit),'c')}${td(F(r.H))}${td(F(paid(r)))}${td(pct(r))}${td((out(r)>0?'ค้างเบิก ':'เบิกเกินตัดจ่าย ')+F(Math.abs(out(r)))+' บาท','l')}</tr>`).join('')):'<p>ไม่มี</p>'}
+<h4>รายการที่ได้ 100%</h4><div class="cols">${ok.map(r=>`<div>✓ ${x(r.it.name)} <b>100%</b></div>`).join('')||'ไม่มี'}</div>`;
+
+/* สรุปรายการเบิก */
+const L=led().filter(l=>lk(l)<=k),
+lrow=(n,a,cls='')=>`<tr class="${cls}">${td(x(n),'l')}${td(a.length,'c')}${['amt','wh','fn','fe','net'].map(f=>td(F(add(a,l=>l[f])))).join('')}</tr>`,
+lt=(cap,grp)=>tbl([cap,'รายการ','ยอดขอเบิก','ภาษีหัก ณ ที่จ่าย','ค่าปรับ','ค่าธรรมเนียม','ยอดสุทธิ'],grp.map(g=>lrow(g[0],g[1])).join('')+lrow('รวม',L,'t'));
+const byU=[...units.map(u=>[u,L.filter(l=>list.some(r=>r.it.id==l.item&&(r.it.unit||'ไม่ระบุ')==u))]),['ยังไม่จับคู่รายการ',L.filter(l=>!list.some(r=>r.it.id==l.item))]].filter(g=>g[1].length);
+const loans=(S.loans||[]).filter(o=>{const c=lnClr(o);return fyOf(lk(o))==fy&&lk(o)<=k&&(!c||c>k)});
+const retAll=add(Object.values(rt).concat(Object.values(rtU)),v=>v);
+const sg=S.sign||{},sign=(role,name,pos,rank='')=>`<div>ลงชื่อ ${x(rank)}........................................<br>(${x(name)||'........................................'})<br>${x(pos)||'ตำแหน่ง ........................................'}<br>${role}</div>`;
+const p4=`<h3>ประเภทการเบิก</h3>${lt('ประเภท',[['จ่ายผ่านส่วนราชการ',L.filter(l=>l.mode!='direct')],['จ่ายตรงผู้ขาย',L.filter(l=>l.mode=='direct')]])}
+<h3>รายเดือน</h3>${lt('เดือน',[...new Set(L.map(lk))].sort().map(m=>[lbl(m),L.filter(l=>lk(l)==m)]))}
+<h3>รายหน่วย</h3>${lt('หน่วย',byU)}
+<p>เงินยืมค้างล้าง ${loans.length} รายการ รวม ${F(add(loans,o=>o.amt))} บาท · นำส่งคืนคลังสะสม ${F(retAll)} บาท</p>
+<div class="sg">${sign('ฝ่ายการเงิน','','')}${sign('ฝ่ายควบคุมงบประมาณ','','')}${sign('ตรวจถูกต้อง',sg.name,sg.pos,sg.rank)}</div>`;
+
+const h1=s=>`<h1>${s}</h1><h2>รายการงบประมาณตามผลการใช้จ่ายงบประมาณ ประจำปีงบประมาณ พ.ศ. ${fy} ประจำเดือน ${x(lbl(k))} (ศม. และ นขต.ศม.) · หน่วย: บาท</h2>`;
+const pg=(title,c)=>`<div class="pg"><div class="in">${h1(title)}${c}</div></div>`;
+const note='<p>เบิกแล้ว = ยอดเบิกสะสมหักเงินนำส่งคืน · เบิกจ่าย % เทียบกับงบจัดสรรสุทธิ</p>';
+/* ตารางภาพรวม: เกิน 32 แถวแบ่ง 2 หน้า โดยตัดหลังแถวกลุ่มงบที่ใกล้กึ่งกลาง */
+let pages;
+if(body.length<=32)pages=pg('ภาพรวมผลการใช้จ่ายงบประมาณ',kpi+tbl(HD,body.join('')+total)+note);
+else{const mid=body.length/2,cut=all.map((a,i)=>a.g?i+1:0).filter(i=>i&&Math.abs(i-mid)<=6).sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid))[0]||Math.ceil(mid);
+pages=pg('ภาพรวมผลการใช้จ่ายงบประมาณ',kpi+tbl(HD,body.slice(0,cut).join('')))+pg('ภาพรวมผลการใช้จ่ายงบประมาณ (ต่อ)',tbl(HD,body.slice(cut).join('')+total)+note)}
+pages+=pg('สรุปผลเบิกจ่ายรายหน่วย และตรวจสอบความสมดุล',p3)+pg('สรุปรายการเบิกภาพรวม (ฝ่ายการเงินและฝ่ายควบคุมงบประมาณ)',p4);
+
+const html=`<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>รายงานเข้าที่ประชุม_${k}</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet"><style>
+@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:12px/1.15 'TH Sarabun New',Sarabun,Tahoma,sans-serif;color:#111;background:#fff}
+.pg{width:281mm;height:192mm;overflow:hidden;break-after:page}.pg:last-child{break-after:auto}.in{width:281mm;display:flow-root}
+h1{font-size:18px;margin:0;text-align:center;color:#13233f}h2{font-size:13px;margin:2px 0 6px;text-align:center;font-weight:400}
+h3{font-size:14px;margin:8px 0 3px;color:#13233f}h4{margin:5px 0 2px}p{margin:4px 0}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:0 4px;vertical-align:top}th{background:#dce6f2}
+.n{text-align:right;white-space:nowrap}.c{text-align:center}.l{text-align:left}tr.g td{background:#fde4ec;font-weight:700}tr.t td{background:#fff3b0;font-weight:700}
+.k{display:flex;gap:4px;margin-bottom:6px}.k div{flex:1;border:1px solid #888;padding:3px;text-align:center}.k b{display:block;font-size:13px}
+.cols{columns:3;column-gap:12px}.cols div{break-inside:avoid}.sg{display:flex;justify-content:space-around;text-align:center;margin-top:18px;line-height:1.9}
+</style></head><body>${pages}</body></html>`;
+const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;top:0;width:297mm;height:210mm;border:0';document.body.appendChild(f);
+const w=f.contentWindow;w.document.open();w.document.write(html);w.document.close();
+setTimeout(async()=>{try{await w.document.fonts.ready}catch(e){}
+/* ย่อแต่ละหน้าให้พอดี 1 แผ่น */
+w.document.querySelectorAll('.pg').forEach(p=>{const i=p.firstChild,H=p.clientHeight;let z=1;for(let n=0;n<8&&i.offsetHeight*z>H;n++){z=Math.min(z*.97,H/i.offsetHeight);i.style.zoom=z;i.style.width=281/z+'mm'}});
+w.focus();w.print();setTimeout(()=>f.remove(),60000)},700);
+}
+</script>
+</body></html>
