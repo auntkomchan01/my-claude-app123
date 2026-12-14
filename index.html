@@ -614,13 +614,15 @@ function addStmt(wb){
  line(['เงินนำส่งคืนคลังสะสม','','','','',tot(S.ret.filter(x=>inR(String(x.d).slice(0,7))))]);
  line(['รายการเบิกที่ยังไม่จับคู่รหัสงบประมาณ (ยังไม่นับในยอดเบิก)','','','','',tot(led().filter(l=>!l.item))]);
 }
+// ---- ยอดรายหน่วยสำหรับรายงาน: เติมแถวส่วนที่ไม่ระบุหน่วย/ยอดปรับ ให้ผลรวมเท่ายอดรวมทั้งสิ้น ----
+function unAll(un,t){const r={it:{name:'ไม่ระบุหน่วย / ยอดปรับกลุ่มงบ',u:1}};['C','D','E','F','G','H','w','wm','lw'].forEach(k=>r[k]=R(t[k]-un.reduce((a,x)=>a+x[k],0)));fin(r);return['C','D','E','F','G','H','w','lw'].some(k=>Math.abs(r[k])>=.005)?[...un,r]:un}
 // ---- ส่งออก Excel ----
 // ---- รายงานแผนกการเงินสำหรับเข้าประชุม (ไม่แสดงรายการเบิกย่อย) ----
 async function exportFinMeet(){
  const k=S.sel,fy=fyOf(k),inR=m=>fyOf(m)==fy&&m<=k,L=led(),items=S.items.length?S.items:provItems(k);
  const RT=S.ret.filter(r=>inR(String(r.d).slice(0,7))).sort((a,b)=>a.d.localeCompare(b.d)),LN=(S.loans||[]).filter(o=>inR(lk(o))).sort((a,b)=>String(a.d1).localeCompare(String(b.d1))),AL=S.alloc.filter(a=>inR(a.mk)).sort((a,b)=>String(a.d).localeCompare(String(b.d)));
  if(!items.length&&!L.length&&!LN.length&&!RT.length)return alert('ยังไม่มีข้อมูล');
- const {rows,t,un}=view(items,k),list=rows.filter(r=>!r.it.g),sum=(a,f='amt')=>R(a.reduce((x,o)=>x+(+o[f]||0),0)),nameOf=id=>id?(byId(id)||{}).name||'?':'(ยังไม่จับคู่)',open=LN.filter(o=>{const c=lnClr(o);return !c||c>k}),um=L.filter(l=>!l.item);
+ const V=view(items,k),{rows,t}=V,un=unAll(V.un,t),list=rows.filter(r=>!r.it.g),sum=(a,f='amt')=>R(a.reduce((x,o)=>x+(+o[f]||0),0)),nameOf=id=>id?(byId(id)||{}).name||'?':'(ยังไม่จับคู่)',open=LN.filter(o=>{const c=lnClr(o);return !c||c>k}),um=L.filter(l=>!l.item);
  const {o:rO,u:rUn}=retBy(k),smo=x=>Object.values(x).reduce((a,b)=>a+b,0),totRet=smo(rO)+smo(rUn),rU=n=>list.filter(x=>x.it.unit==n).reduce((a,x)=>a+(rO[x.it.id]||0),0)+(rUn[n]||0);
  const q=Math.ceil(((+k.split('-')[1]+2)%12+1)/3),tg=TG['ภาพรวม'][q-1],gap=R(Math.max(0,t.net*tg[1]/100-t.w)),over=list.filter(r=>r.A<-.005),owe=list.filter(r=>r.A>.005);
  const dif=r=>R(r.A+(rO[r.it.id]||0)),bad=list.filter(r=>Math.abs(dif(r))>=.005||r.I<-.005).sort((a,b)=>Math.abs(dif(b))-Math.abs(dif(a)));
@@ -688,9 +690,9 @@ async function exportFinMeet(){
  addStmt(wb);const buf=await wb.xlsx.writeBuffer(),el=document.createElement('a');el.href=URL.createObjectURL(new Blob([buf]));el.download=`รายงานการเงินเข้าประชุม_${k}.xlsx`;el.click()}
 // หน้ากระดาษ A4 แนวนอน พอดีความกว้าง 1 หน้า และพิมพ์หัวตารางซ้ำทุกหน้า
 const a4=t=>({paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,printTitlesRow:t,margins:{left:.25,right:.25,top:.3,bottom:.4,header:.1,footer:.15}});
-async function exportX(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows}=view(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('รายการงบประมาณ',{pageSetup:a4('1:5'),headerFooter:{oddFooter:'&Rหน้า &P / &N'}});
+async function exportX(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows,t:T}=view(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('รายการงบประมาณ',{pageSetup:a4('1:5'),headerFooter:{oddFooter:'&Rหน้า &P / &N'}});
  const fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),PF='#,##0.00\\%',NF='#,##0.00';
- [6,46,16,11,11,14,15,16,16,10,18,14,15,14,10].forEach((w,i)=>ws.getColumn(i+1).width=w);
+ [6,46,19,14,14,17,17,19,19,11,18,18,16,14,11].forEach((w,i)=>ws.getColumn(i+1).width=w);
  ws.mergeCells('A1:O2');Object.assign(ws.getCell('A1'),{value:S.title.replace('การ่ใช้','การใช้'),font:fn(20,1),alignment:{horizontal:'center',vertical:'middle',wrapText:true}});
  [['A3:A5','ลำดับ'],['B3:B5','รายการ'],['C3:E3','งบประมาณที่ได้รับการจัดสรร'],['C4:C5','เพิ่มเดือนนี้'],['D4:E4','ลดเดือนนี้'],['F3:H3','การดำเนินการ'],['F4:F5','ขอใช้'],['G4:G5','ผูกพัน'],['H4:H5','ตัดจ่าย'],['I3:I5','คงเหลือ'],['J3:J5','ร้อยละตัดจ่าย'],['K3:K5','รหัสงบประมาณ'],['L3:L5','เบิกแล้ว (การเงิน สะสม)'],['M3:M5','ค้างเบิก'],['N3:N5','หมายเหตุ'],['O3:O5','% เบิก/ตัดจ่าย']].forEach(([r,v])=>{ws.mergeCells(r);ws.getCell(r.split(':')[0]).value=v});ws.getCell('D5').value='โอนไป';ws.getCell('E5').value='ส่งคืน ทบ.';
  for(let r=3;r<=5;r++)for(let c=1;c<=15;c++){const x=ws.getCell(r,c);x.font=fn(15,1);x.fill=fill('FFFFFFCC');x.border=bd;x.alignment={horizontal:'center',vertical:'middle',wrapText:true}}
@@ -698,13 +700,13 @@ async function exportX(){if(!S.items.length)return alert('ยังไม่ม�
  list.forEach((r,i)=>{const n=r0+i,it=r.it,row=ws.getRow(n);if(r.loose){row.getCell(2).value=it.name;row.getCell(2).font=fn(16,1);return}const nt=`(C${n}-D${n}-E${n})`;
   const set=(c,v,nf)=>{const x=row.getCell(c);x.value=v;x.border=bd;x.font=fn(16,it.g);x.alignment={vertical:'middle',shrinkToFit:true};if(it.g)x.fill=fill(gcol(it.name)?'FF'+gcol(it.name).slice(1):'FFFF8080');if(nf){x.numFmt=nf;x.alignment={horizontal:'right',vertical:'middle',shrinkToFit:true}}};
   set(1,++seq);row.getCell(1).alignment={horizontal:'center'};set(2,it.name);
-  ['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,it.g?{formula:r.cnt?`SUM(${k}${n-r.cnt}:${k}${n-1})`:'0',result:r[k]}:R(r[k]),NF));
+  ['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,it.g&&r.cnt?{formula:`SUM(${k}${n-r.cnt}:${k}${n-1})`+(Math.abs(r[k]-r.auto[k])>=.005?`+(${R(r[k]-r.auto[k])})`:''),result:R(r[k])}:R(r[k]),NF));
   set(9,{formula:`C${n}-D${n}-E${n}-F${n}-G${n}-H${n}`,result:r.I},NF);set(10,{formula:`IF(${nt}=0,0,(F${n}+G${n}+H${n})/${nt}*100)`,result:r.J},PF);set(11,it.code||'');
   set(12,it.g?{formula:r.cnt?`SUM(L${n-r.cnt}:L${n-1})`:'0',result:r.w}:R(r.w),NF);set(13,{formula:`H${n}-L${n}`,result:r.A},NF);set(14,it.note||'');const ln=String(it.code||'').split('\n').length;row.height=20*ln;if(ln>1)row.getCell(11).alignment={wrapText:true,vertical:'middle'};set(15,{formula:`IF(H${n}=0,0,L${n}/H${n}*100)`,result:r.P},PF);
   if(it.g)gr.push(n)});
  const t=r0+list.length,row=ws.getRow(t);ws.mergeCells(`A${t}:B${t}`);
- for(let c=1;c<=15;c++){const x=row.getCell(c);x.fill=fill('FF99CCFF');x.font=fn(16,1);x.border=bd;x.alignment={vertical:'middle',shrinkToFit:true};if((c>=3&&c<=9)||c==12){const L=String.fromCharCode(64+c);x.value={formula:'SUM('+gr.map(g=>L+g).join(',')+')'};x.numFmt=NF}}
- row.getCell(1).value='รวมทั้งสิ้น';[[10,`IF(C${t}-D${t}-E${t}=0,0,(F${t}+G${t}+H${t})/(C${t}-D${t}-E${t})*100)`,PF],[13,`H${t}-L${t}`,NF],[15,`IF(H${t}=0,0,L${t}/H${t}*100)`,PF]].forEach(([c,f,nf])=>{row.getCell(c).value={formula:f};row.getCell(c).numFmt=nf});
+ for(let c=1;c<=15;c++){const x=row.getCell(c);x.fill=fill('FF99CCFF');x.font=fn(16,1);x.border=bd;x.alignment={vertical:'middle',shrinkToFit:true};if((c>=3&&c<=9)||c==12){const L=String.fromCharCode(64+c);const key={3:'C',4:'D',5:'E',6:'F',7:'G',8:'H',9:'I',12:'w'}[c];x.value=gr.length?{formula:'SUM('+gr.map(g=>L+g).join(',')+')',result:R(T[key])}:R(T[key]);x.numFmt=NF}}
+ row.getCell(1).value='รวมทั้งสิ้น';[[10,`IF(C${t}-D${t}-E${t}=0,0,(F${t}+G${t}+H${t})/(C${t}-D${t}-E${t})*100)`,PF,T.J],[13,`H${t}-L${t}`,NF,T.A],[15,`IF(H${t}=0,0,L${t}/H${t}*100)`,PF,T.P]].forEach(([c,f,nf,v])=>{row.getCell(c).value={formula:f,result:R(v)};row.getCell(c).numFmt=nf});
  ws.views=[{state:'frozen',ySplit:5,xSplit:2}];
  const w2=wb.addWorksheet('รายการเบิก GFMIS');w2.addRow(['ประเภทการจ่าย','วันที่บันทึก','วันที่ผ่านรายการ','ประเภท','เลขที่เอกสาร','ผู้ขาย','บัญชีธนาคารที่รับเงิน','การอ้างอิง','รหัสงบประมาณ','รายการงบประมาณ','จำนวนเงินขอเบิก','ภาษีหัก ณ ที่จ่าย','ค่าปรับ','ค่าธรรมเนียม','จำนวนเงินสุทธิ']).font={bold:true};
  led().reverse().forEach(l=>{const rw=w2.addRow([l.mode=='direct'?'จ่ายตรงผู้ขาย':'จ่ายผ่านส่วนราชการ',fd(l.d1),fd(l.d2),l.ty,l.doc,l.vd,l.bk,l.rf,l.code,l.item?(byId(l.item)||{}).name:'(ยังไม่จับคู่)',l.amt,l.wh,l.fn,l.fe,l.net]);[11,12,13,14,15].forEach(c=>rw.getCell(c).numFmt=NF)});[16,12,12,8,14,28,16,14,24,40,16,14,10,12,16].forEach((w,i)=>w2.getColumn(i+1).width=w);
@@ -726,24 +728,25 @@ function tbl(wb,name,title,data,t){const ws=wb.addWorksheet(name,{pageSetup:{ori
   set(1,i+1);row.getCell(1).alignment={horizontal:'center'};set(2,nm(r.it.name));['C','D','E','F','G','H'].forEach((k,j)=>set(3+j,R(r[k]),NF));
   set(9,{formula:`C${n}-D${n}-E${n}-F${n}-G${n}-H${n}`,result:r.I},NF);set(10,{formula:`IF(${nt}=0,0,(F${n}+G${n}+H${n})/${nt}*100)`,result:r.J},PF);
   set(11,R(r.w),NF);set(12,{formula:`H${n}-K${n}`,result:r.A},NF);set(13,{formula:`IF(${nt}=0,0,K${n}/${nt}*100)`,result:r.M},PF);set(14,'');set(15,R(r.lw||0),NF);set(16,{formula:`K${n}+O${n}`,result:r.w2},NF);set(17,{formula:`IF(${nt}=0,0,P${n}/${nt}*100)`,result:r.M2},PF)});
+ const sm={it:{}};['C','D','E','F','G','H','w','lw'].forEach(k=>sm[k]=R(data.reduce((x,r)=>x+(+r[k]||0),0)));fin(sm);
  const row=ws.getRow(tt);ws.mergeCells(`A${tt}:B${tt}`);row.getCell(1).value='รวมทั้งสิ้น';
- for(let c=1;c<=17;c++){const x=row.getCell(c);x.fill=fill('FFDDEBF7');x.font=fn(22,1);x.border=bd;if((c>=3&&c<=9)||c==11||c==15||c==16){const L=String.fromCharCode(64+c);x.value={formula:`SUM(${L}${a}:${L}${z})`};x.numFmt=NF}}
- [[10,`IF(C${tt}-D${tt}-E${tt}=0,0,(F${tt}+G${tt}+H${tt})/(C${tt}-D${tt}-E${tt})*100)`,PF],[12,`H${tt}-K${tt}`,NF],[13,`IF(C${tt}-D${tt}-E${tt}=0,0,K${tt}/(C${tt}-D${tt}-E${tt})*100)`,PF],[17,`IF(C${tt}-D${tt}-E${tt}=0,0,P${tt}/(C${tt}-D${tt}-E${tt})*100)`,PF]].forEach(([c,f,nf])=>{row.getCell(c).value={formula:f};row.getCell(c).numFmt=nf});
+ for(let c=1;c<=17;c++){const x=row.getCell(c);x.fill=fill('FFDDEBF7');x.font=fn(22,1);x.border=bd;if((c>=3&&c<=9)||c==11||c==15||c==16){const L=String.fromCharCode(64+c);x.value={formula:`SUM(${L}${a}:${L}${z})`,result:R(sm[{3:'C',4:'D',5:'E',6:'F',7:'G',8:'H',9:'I',11:'w',15:'lw',16:'w2'}[c]])};x.numFmt=NF;x.alignment={shrinkToFit:true}}}
+ [[10,`IF(C${tt}-D${tt}-E${tt}=0,0,(F${tt}+G${tt}+H${tt})/(C${tt}-D${tt}-E${tt})*100)`,PF,sm.J],[12,`H${tt}-K${tt}`,NF,sm.A],[13,`IF(C${tt}-D${tt}-E${tt}=0,0,K${tt}/(C${tt}-D${tt}-E${tt})*100)`,PF,sm.M],[17,`IF(C${tt}-D${tt}-E${tt}=0,0,P${tt}/(C${tt}-D${tt}-E${tt})*100)`,PF,sm.M2]].forEach(([c,f,nf,v])=>{row.getCell(c).value={formula:f,result:R(v)};row.getCell(c).numFmt=nf});
  ['J','M','Q'].forEach(L=>ws.addConditionalFormatting({ref:`${L}${a}:${L}${tt}`,rules:[{type:'colorScale',cfvo:[{type:'num',value:0},{type:'num',value:50},{type:'num',value:100}],color:[{argb:'FFF8696B'},{argb:'FFFFEB84'},{argb:'FF63BE7B'}]}]}));
  // ช่องลงนาม ตามแบบหนังสือ: ตรวจถูกต้อง (ชิดซ้าย) / ยศ (หน้าที่ลงนาม) / (ชื่อ-สกุล) กึ่งกลาง / ตำแหน่ง กึ่งกลางใต้ชื่อ
  const sg=S.sign,SL=[['I','ตรวจถูกต้อง',{horizontal:'left',indent:1}],['J',nm(sg.rank),{horizontal:'left'}],['J',`(${nm(sg.name)||'................................'})`,{horizontal:'center'}],['J',nm(sg.pos),{horizontal:'center'}]];
  if(nm(sg.date))SL.push(['J',nm(sg.date),{horizontal:'center'}]);
  SL.forEach(([c,v,al],i)=>{const r=tt+2+i;ws.mergeCells(`${c}${r}:L${r}`);Object.assign(ws.getCell(`${c}${r}`),{value:v,font:fn(18),alignment:{...al,vertical:'middle'}});ws.getRow(r).height=27});
  ws.views=[{state:'frozen',ySplit:5,xSplit:2}]}
-async function exportT(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows,t,un}=view(),wb=new ExcelJS.Workbook(),fy=fyOf(S.sel),sf=` (ข้อมูล ณ ${lbl(S.sel)})`,q=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3);
+async function exportT(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const V=view(),{rows,t}=V,un=unAll(V.un,t),wb=new ExcelJS.Workbook(),fy=fyOf(S.sel),sf=` (ข้อมูล ณ ${lbl(S.sel)})`,q=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3);
  const w1=wb.addWorksheet('ตารางที่ 1 เป้าหมาย ทบ.'),fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
  w1.mergeCells('A1:I1');Object.assign(w1.getCell('A1'),{value:'ตารางเป้าหมายการใช้จ่ายงบประมาณที่ ทบ. กำหนด และผลการดำเนินงานของ ศม. (ร้อยละ)'+sf,font:fn(18,1),alignment:{horizontal:'center'}});
  w1.mergeCells('A2:A3');w1.getCell('A2').value='รายจ่าย';[1,2,3,4].forEach(i=>{const c=2*i;w1.mergeCells(2,c,2,c+1);w1.getCell(2,c).value='ไตรมาสที่ '+i;w1.getCell(3,c).value='ใช้จ่าย';w1.getCell(3,c+1).value='เบิกจ่าย'});
  for(let r=2;r<=3;r++)for(let c=1;c<=9;c++){const x=w1.getCell(r,c);x.font=fn(16,1);x.fill=fill('FFEEEEEE');x.border=bd;x.alignment={horizontal:'center',vertical:'middle'}}
  Object.entries(TG).forEach(([k,v],i)=>{const r=w1.getRow(4+i);r.getCell(1).value=k;v.forEach((p,j)=>{r.getCell(2+2*j).value=p[0];r.getCell(3+2*j).value=p[1]});for(let c=1;c<=9;c++){const x=r.getCell(c);x.border=bd;x.font=fn(16,k=='ภาพรวม');x.alignment={horizontal:c>1?'center':'left'};if(k=='ภาพรวม')x.fill=fill('FFFFE5CC')}});
  const ra=w1.getRow(7),rd=w1.getRow(8);ra.getCell(1).value='ผลจริง ศม. (ภาพรวม) — หลังใช้หนี้เงินยืม';ra.getCell(2*q).value=R(t.J);ra.getCell(2*q+1).value=R(t.M);rd.getCell(1).value='ผลต่างจากเป้าหมาย (ภาพรวม)';
- const L=c=>String.fromCharCode(64+c);rd.getCell(2*q).value={formula:`${L(2*q)}7-${L(2*q)}6`};rd.getCell(2*q+1).value={formula:`${L(2*q+1)}7-${L(2*q+1)}6`};
- const rb=w1.getRow(9),rc=w1.getRow(10),rl=w1.getRow(11);rb.getCell(1).value='ผลจริง ศม. (ภาพรวม) — รวมเงินยืมที่ยังไม่ได้เบิกใช้หนี้';rb.getCell(2*q).value=R(t.J);rb.getCell(2*q+1).value=R(t.M2);rc.getCell(1).value='ผลต่างจากเป้าหมาย (รวมเงินยืม)';rc.getCell(2*q).value={formula:`${L(2*q)}9-${L(2*q)}6`};rc.getCell(2*q+1).value={formula:`${L(2*q+1)}9-${L(2*q+1)}6`};rl.getCell(1).value='เงินยืมที่ยังไม่ได้เบิกใช้หนี้ (บาท)';rl.getCell(2).value=R(t.lw);
+ const L=c=>String.fromCharCode(64+c);rd.getCell(2*q).value={formula:`${L(2*q)}7-${L(2*q)}6`,result:R(t.J-TG['ภาพรวม'][q-1][0])};rd.getCell(2*q+1).value={formula:`${L(2*q+1)}7-${L(2*q+1)}6`,result:R(t.M-TG['ภาพรวม'][q-1][1])};
+ const rb=w1.getRow(9),rc=w1.getRow(10),rl=w1.getRow(11);rb.getCell(1).value='ผลจริง ศม. (ภาพรวม) — รวมเงินยืมที่ยังไม่ได้เบิกใช้หนี้';rb.getCell(2*q).value=R(t.J);rb.getCell(2*q+1).value=R(t.M2);rc.getCell(1).value='ผลต่างจากเป้าหมาย (รวมเงินยืม)';rc.getCell(2*q).value={formula:`${L(2*q)}9-${L(2*q)}6`,result:R(t.J-TG['ภาพรวม'][q-1][0])};rc.getCell(2*q+1).value={formula:`${L(2*q+1)}9-${L(2*q+1)}6`,result:R(t.M2-TG['ภาพรวม'][q-1][1])};rl.getCell(1).value='เงินยืมที่ยังไม่ได้เบิกใช้หนี้ (บาท)';rl.getCell(2).value=R(t.lw);
  [ra,rd,rb,rc,rl].forEach((r,i)=>{for(let c=1;c<=9;c++){const x=r.getCell(c);x.border=bd;x.font=fn(16,1);x.alignment={horizontal:c>1?'center':'left'};if(c>1)x.numFmt=i==4?'#,##0.00':'0.00'}});w1.getColumn(1).width=52;
  for(let c=2;c<=9;c++)w1.getColumn(c).width=12;
  tbl(wb,'ตารางที่ 2 ตามกลุ่มงาน',`ผลการเบิกจ่ายงบประมาณตามกลุ่มงาน ประจำปีงบประมาณ พ.ศ. ${fy}`+sf,rows.filter(r=>r.it.g),t);
