@@ -89,7 +89,15 @@ function mkey(t){const m=/เดือน\s*([\u0E00-\u0E7F.]+)\s*(\d{2,4})/.exe
 function askKey(){const v=prompt('ไม่พบเดือน/ปีในไฟล์ — ระบุเดือน/ปี พ.ศ. เช่น 11/2569');const m=/(\d{1,2})\D+(\d{2,4})/.exec(v||'');if(!m||m[1]<1||m[1]>12)return'';let y=+m[2];if(y<100)y+=2500;return y+'-'+p2(m[1])}
 function stash(){if(S.sel&&S.months[S.sel])S.months[S.sel]=Object.assign({},S.months[S.sel],{title:S.title,items:S.items})}
 // จัดลำดับ: ค่ามหรสพพิธีต้อนรับฯ (ขี่ม้า) และ (ผสว.ศม.) เป็นรายการย่อยในกลุ่มงบงานกิจการพลเรือน (ก่อนแถวกลุ่ม) — ทำทุกครั้งที่โหลด/นำเข้าเดือน
-function mhFix(a){if(!a||!a.length)return;const T=x=>!x.g&&/มหรสพ.*\((ขี่ม้า|ผสว\.?\s*ศม\.?)\)/.test(nm(x.name)),G=x=>x.g&&/กลุ่มงบงานกิจการพลเรือน/.test(nm(x.name));
+const MH=/มหรสพ.*\((ขี่ม้า|ผสว\.?\s*ศม\.?)\)/;
+function mhFix(a){if(!a||!a.length)return;const T=x=>MH.test(nm(x.name)),G=x=>x.g&&/กลุ่มงบงานกิจการพลเรือน/.test(nm(x.name));
+ // 1) ถ้าถูกแปลงเป็นแถวหัวกลุ่ม (g) ให้คืนเป็นรายการย่อย โดยกู้ยอดจากเดือนอื่น/ข้อมูลตั้งต้น/ยอดที่แก้ไว้
+ a.forEach(x=>{if(!(x.g&&T(x)))return;const n=nm(x.name),ov=x.ov||{};let src=null;
+  Object.values(S.months||{}).some(m=>(m.items||[]).some(y=>!y.g&&nm(y.name)==n&&(src=y)));
+  if(!src&&typeof SEED!=='undefined'){const r=SEED.find(z=>nm(z[0])==n);if(r)src={C:r[1],D:r[2],E:r[3],F:r[4],G:r[5],H:r[6]}}
+  src=src||{};x.g=0;x.code=src.code||'';x.unit=src.unit||'ศม.';x.note=src.note||'';
+  ['C','D','E','F','G','H'].forEach(k=>x[k]=ov[k]!=null?N(ov[k]):N(src[k]));delete x.ov});
+ // 2) ย้ายเข้าเป็นรายการย่อยในกลุ่มงบงานกิจการพลเรือน (ก่อนแถวกลุ่ม)
  if(!a.some(G))return;const b=a.filter(T);if(!b.length)return;const before=a.map(x=>x.id).join();const r=a.filter(x=>!T(x)),gi=r.findIndex(G);r.splice(gi,0,...b);if(r.map(x=>x.id).join()!=before){a.length=0;a.push(...r)}}
 function load(k){S.sel=k;const m=S.months[k]||{title:'',items:[]};S.title=m.title;S.items=m.items;mhFix(S.items);P=[]}
 function pick(v,fy){stash();if(fy)v=Object.keys(S.months).filter(k=>fyOf(k)==v).sort().pop()||(v-1)+'-10';load(v);save();render()}
@@ -379,7 +387,7 @@ const gu=(n,g)=>/ม\.พัน\.?\s*22/.test(n)||/กองร้อย/.test(n
 function fixUnits(items){let b=[];items.forEach(a=>{if(a.g){b.forEach(x=>x.unit=x.unit||gu(x.name,a.name));b=[]}else b.push(a)});return items}
 const idF=x=>Object.assign(x,{id:idFor(x.name)});
 function build(rows){const items=[];let buf=[];const s=k=>buf.reduce((a,r)=>a+r[k],0);
- rows.forEach(r=>{const g=buf.length&&r.C>0&&Math.abs(r.C-s('C'))<.01&&Math.abs(r.H-s('H'))<.01&&Math.abs(r.F-s('F'))<.01||/^กลุ่มงบ/.test(r.name);
+ rows.forEach(r=>{const g=!MH.test(nm(r.name))&&(buf.length&&r.C>0&&Math.abs(r.C-s('C'))<.01&&Math.abs(r.H-s('H'))<.01&&Math.abs(r.F-s('F'))<.01||/^กลุ่มงบ/.test(r.name));
   if(g&&buf.length){items.push(idF({name:r.name,g:1}));buf=[]}else{items.push(idF({g:0,...r}));buf.push(r)}});return fixUnits(items)}
 function apply(items,title,key){stash();const prev=S.months[key]||S.months[Object.keys(S.months).sort().filter(k=>k<key).pop()],old={};
  (prev?prev.items:[]).forEach(o=>{old[nm(o.name)]=o});items.forEach(x=>{const o=old[nm(x.name)];if(o){x.code=x.code||o.code;x.note=x.note||o.note;if(o.unit)x.unit=o.unit}});
