@@ -613,7 +613,6 @@ function addStmt(wb){
  line(['เงินยืมรอเบิกใช้หนี้','','','','',R(t.lw)]);
  line(['เงินนำส่งคืนคลังสะสม','','','','',tot(S.ret.filter(x=>inR(String(x.d).slice(0,7))))]);
  line(['รายการเบิกที่ยังไม่จับคู่รหัสงบประมาณ (ยังไม่นับในยอดเบิก)','','','','',tot(led().filter(l=>!l.item))]);
- ws.properties.outlineProperties={summaryBelow:false};
 }
 // ---- ส่งออก Excel ----
 // ---- รายงานแผนกการเงินสำหรับเข้าประชุม (ไม่แสดงรายการเบิกย่อย) ----
