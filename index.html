@@ -34,8 +34,8 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <button class="g" onclick="dsClear()">ล้าง</button></div>
 <div id="ds_out"></div></div></section>
 <section id="p0"><div class="card"><b>นำเข้าข้อมูลประจำเดือน (ตัดจ่ายโดยแผนกควบคุมงบประมาณ)</b><div class="row">
-<input type="file" id="fb" accept=".xls,.xlsx,.csv,.pdf,image/*"><button onclick="impBudget()">นำเข้า (Excel / PDF / ภาพถ่าย → Gemini)</button>
-<small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)<br>ไฟล์ PDF: อ่านด้วย Gemini (ภาพ + ข้อความใน PDF) แล้วตรวจเทียบตัวเลขทุกช่องกับข้อความต้นฉบับและยอด "รวมทั้งสิ้น" — แสดงตารางให้ตรวจ/แก้ก่อนกดยืนยัน (ต้องใส่ Gemini API Key)</small></div><div id="st0"></div></div>
+<input type="file" id="fb" accept=".xls,.xlsx,.csv,.pdf,image/*"><button onclick="impBudget()">นำเข้า (Excel / PDF / ภาพถ่าย)</button>
+<small>ระบบอ่านเดือน/ปีจากหัวเรื่องในไฟล์ แล้วเก็บเป็นเดือนนั้นในปีงบประมาณ (ต.ค.–ก.ย.)<br>ไฟล์ Excel: ระบบหาหัวคอลัมน์ให้เองทุกชีต · ไฟล์ PDF: อ่านตารางในเครื่องได้เลย (ถ้าใส่ Gemini API Key จะใช้ Gemini อ่านภาพ+ข้อความช่วยให้แม่นขึ้น) แล้วตรวจเทียบยอด "รวมทั้งสิ้น" — แสดงตารางให้ตรวจ/แก้ก่อนกดยืนยัน</small></div><div id="st0"></div></div>
 <div class="card"><b>ยกยอด · รับงบจัดสรรเพิ่ม · เทียบเดือนก่อน</b>
 <div class="row"><button class="o" onclick="carryMonth()">⏭ สร้างเดือนถัดไปจากยอดยกมา</button><small>คัดลอกยอดสะสมจากเดือนที่เลือก เพื่อให้บันทึกเบิก/รับจัดสรรต่อเนื่องก่อนได้รายงานจริง — นำเข้ารายงานเดือนนั้นแล้วจะแทนที่ยอดยกมาอัตโนมัติ (ข้ามปีงบประมาณ ยอดจะเริ่ม 0)</small></div>
 <div class="row"><b>รับงบจัดสรรเพิ่ม</b><select id="al_it" style="max-width:300px"></select><input type="date" id="al_d"><input id="al_am" size="14" placeholder="จำนวนเงิน"><input id="al_doc" size="16" placeholder="เลขที่หนังสือ สปช.ทบ."><input id="al_nt" size="24" placeholder="หมายเหตุ"><button class="o" onclick="addAlloc()">+ เพิ่มงบจัดสรร</button></div>
@@ -397,9 +397,7 @@ async function impBudget(){const f=$('#fb').files[0];if(!f)return alert('เล�
  try{if(/\.pdf$/i.test(f.name)||f.type=='application/pdf')return await bpPdf(f);let rows=[],title='';
   if(isImg(f)){const a=await gem(f,'อ่านตารางรายการงบประมาณในภาพนี้ ตอบเป็น JSON array เรียงตามลำดับในภาพ แต่ละแถว {"name":ชื่อรายการ,"code":รหัสงบประมาณหรือ"","C":งบที่ได้รับจัดสรร,"D":โอนไป,"E":ส่งคืน ทบ.,"F":ขอใช้,"G":ผูกพัน,"H":ตัดจ่าย,"note":หมายเหตุ} ตัวเลขเป็น number ไม่มีคอมมา ห้ามเดาตัวเลขที่อ่านไม่ออกให้ใส่ 0 รวมแถวกลุ่มงบ/ผลรวมด้วย แต่ไม่ต้องใส่แถว "รวมทั้งสิ้น"');
    rows=a.map(x=>({name:nm(x.name),code:cd(x.code),note:x.note||'',C:N(x.C),D:N(x.D),E:N(x.E),F:N(x.F),G:N(x.G),H:N(x.H)}))}
-  else{const g=await gridOf(f);title=nm(g[0]?.[0]);let ci=-1;g.slice(0,8).forEach(r=>r.forEach((c,i)=>{if(/รหัส/.test(c))ci=i}));
-   for(const r of g){if(/รวมทั้งสิ้น/.test(r[0]))break;const n=nm(r[1]);if(!n||n=='รายการ'||r[2]===''||isNaN(N(r[2]))||typeof r[2]=='string'&&!/^[\d.,-]+$/.test(r[2].trim()))continue;
-    rows.push({name:n,code:ci>=0?cd(r[ci]):'',note:nm(r[13]),C:N(r[2]),D:N(r[3]),E:N(r[4]),F:N(r[5]),G:N(r[6]),H:N(r[7])})}}
+  else{const x=await xlBudget(f);rows=x.rows;title=x.title}
   if(!rows.length)throw Error('ไม่พบรายการในไฟล์');
   const key=mkey(title)||askKey();if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
   if(S.months[key]&&!confirm(`มีข้อมูลเดือน ${lbl(key)} อยู่แล้ว จะเขียนทับ ดำเนินการต่อ?`))return $('#st0').textContent='';
@@ -413,23 +411,47 @@ async function bpRead(f){const L=window.pdfjsLib;if(!L)throw Error('โหลด
  for(let i=1;i<=d.numPages;i++){const p=await d.getPage(i),vp=p.getViewport({scale:1}),it=(await p.getTextContent()).items.filter(x=>x.str.trim()).map(x=>{const q=vp.convertToViewportPoint(x.transform[4],x.transform[5]);return{s:x.str.trim(),x:q[0],y:q[1]}}).sort((a,b)=>a.y-b.y),ln=[];
   it.forEach(x=>{const l=ln.at(-1);if(l&&Math.abs(l.y-x.y)<=3)l.c.push(x);else ln.push({y:x.y,c:[x]})});
   const cv=document.createElement('canvas'),v2=p.getViewport({scale:1.8});cv.width=v2.width;cv.height=v2.height;await p.render({canvasContext:cv.getContext('2d'),viewport:v2}).promise;
-  pg.push({cells:ln.map(l=>l.c.sort((a,b)=>a.x-b.x).map(c=>c.s)),img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
+  pg.push({ys:ln.map(l=>l.y),cells:ln.map(l=>l.c.sort((a,b)=>a.x-b.x).map(c=>c.s)),img:cv.toDataURL('image/jpeg',.85).split(',')[1]})}
  return pg}
+// ---- อ่าน PDF ในเครื่อง (ไม่ต้องใช้ Gemini): จัดกลุ่มเซลล์ตามบรรทัด/ตำแหน่ง แล้วต่อชื่อรายการที่ขึ้นบรรทัดใหม่ ----
+function bpLocal(pg){const MN=/^\(?-?[\d,]+\.\d{1,2}\)?$/,rows=[];let total=null;const HD=/ได้รับจัดสรร|โอนไป|ผูกพัน|คงเหลือ|ร้อยละ|ลำดับ|ตัดจ่าย|ขอใช้/;
+ pg.forEach((p,pi)=>{const dr=[],orp=[];
+  p.cells.forEach((cells,li)=>{const y=(p.ys||[])[li]||li*12,nums=cells.filter(c=>MN.test(c));
+   if(nums.length>=6){let code='';const nmc=cells.filter((c,i)=>{if(MN.test(c)||c=='-')return false;if(/^\d{9,}$/.test(c.replace(/[\s-]/g,''))){code=cd(c);return false}if(i==0&&/^\d{1,4}$/.test(c))return false;return true});
+    dr.push({y,pi,code,parts:[{y,t:nmc.join(' ')}],v:nums.slice(0,6).map(bpVal)})}
+   else if(!nums.length&&!HD.test(cells.join(' ')))orp.push({y,t:cells.filter(c=>!/^\d{1,4}$/.test(c)&&c!='-').join(' ')})});
+  orp.forEach(o=>{if(!o.t)return;let b=null,d=1e9;dr.forEach(r=>{const e=Math.abs(r.y-o.y);if(e<d){d=e;b=r}});if(b&&d<=14)b.parts.push(o)});
+  dr.forEach(r=>{r.parts.sort((a,b)=>a.y-b.y);const name=nm(r.parts.map(x=>x.t).join(' ')),o={name,code:r.code,note:''};['C','D','E','F','G','H'].forEach((k,i)=>o[k]=r.v[i]);
+   if(/^รวมทั้งสิ้น/.test(name)){if(!total)total=o}else if(name)rows.push(o)})});
+ return{rows,total}}
+// ---- อ่าน Excel: หาหัวคอลัมน์ (ได้รับจัดสรร/โอนไป/ส่งคืน/ขอใช้/ผูกพัน/ตัดจ่าย) ทุกชีต เลือกชีตที่ได้รายการมากสุด ----
+async function xlBudget(f){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});let best={rows:[],title:''};
+ for(const sn of wb.SheetNames){const g=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:''});
+  let title='';for(const r of g.slice(0,12)){const c=r.map(nm).find(s=>mkey(s));if(c){title=c;break}}if(!title)title=nm(g[0]?.[0]);
+  const H={C:/จัดสรร/,D:/โอนไป/,E:/ส่งคืน/,F:/ขอใช้/,G:/ผูกพัน/,H:/ตัดจ่าย/},col={};let nc=-1,ci=-1,nt=-1,hr=-1;
+  g.slice(0,12).forEach((r,ri)=>r.forEach((c,i)=>{const s=nm(c);if(!s||s.length>40)return;for(const k in H)if(col[k]==null&&H[k].test(s)){col[k]=i;hr=Math.max(hr,ri)}if(nc<0&&/^(ชื่อ)?รายการ$/.test(s))nc=i;if(ci<0&&/รหัส/.test(s))ci=i;if(nt<0&&/หมายเหตุ/.test(s))nt=i}));
+  const ok=Object.keys(H).every(k=>col[k]!=null),cc=ok?col:{C:2,D:3,E:4,F:5,G:6,H:7};if(nc<0)nc=1;if(nt<0)nt=13;
+  const rows=[];for(const r of g.slice(ok?hr+1:0)){if(/^รวมทั้งสิ้น/.test(nm(r[0]))||/^รวมทั้งสิ้น/.test(nm(r[nc])))break;
+   const n=nm(r[nc]),cv=r[cc.C];if(!n||n=='รายการ'||cv===''||isNaN(N(cv))||typeof cv=='string'&&!/^[\d.,-]+$/.test(cv.trim()))continue;
+   rows.push({name:n,code:ci>=0?cd(r[ci]):'',note:nm(r[nt]),C:N(cv),D:N(r[cc.D]),E:N(r[cc.E]),F:N(r[cc.F]),G:N(r[cc.G]),H:N(r[cc.H])})}
+  if(rows.length>best.rows.length)best={rows,title}}
+ return best}
 async function bpGem(parts){const n={type:'NUMBER'},sc={type:'OBJECT',properties:{title:{type:'STRING'},rows:{type:'ARRAY',items:{type:'OBJECT',properties:{name:{type:'STRING'},code:{type:'STRING'},note:{type:'STRING'},C:n,D:n,E:n,F:n,G:n,H:n},required:['name','C','D','E','F','G','H']}},total:{type:'OBJECT',properties:{C:n,D:n,E:n,F:n,G:n,H:n}}},required:['rows']};
  for(let t=0;;t++){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent?key=${S.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:sc,maxOutputTokens:65536}})}),j=await r.json();
   if(r.ok){try{return JSON.parse(j.candidates[0].content.parts[0].text)}catch(e){if(t>=2)throw Error('Gemini ตอบกลับไม่ครบ อ่านผลไม่ได้ — ลองใหม่หรือเปลี่ยนรุ่นโมเดลในหน้าตั้งค่า')}}
   else if(t>=2||![429,500,503].includes(r.status))throw Error(j.error?.message||r.status);
   await new Promise(o=>setTimeout(o,2500*(t+1)))}}
 const BPP='คุณคือผู้ช่วยอ่านรายงานผลการใช้จ่ายงบประมาณของส่วนราชการไทย อ่านตารางจาก "ภาพ" ร่วมกับ "ข้อความที่ดึงจาก PDF" (แต่ละบรรทัดคือแถวในตาราง เซลล์คั่นด้วย |) ตอบ JSON: rows = ทุกแถวรายการเรียงตามลำดับในเอกสาร รวมแถวกลุ่มงบ/ผลรวมกลุ่มด้วย ยกเว้นแถว "รวมทั้งสิ้น" ให้ใส่ใน total · C=งบที่ได้รับจัดสรร D=โอนไป E=ส่งคืน ทบ. F=ขอใช้ G=ผูกพัน H=ตัดจ่าย (6 คอลัมน์ตัวเลขแรกหลังชื่อรายการ ไม่ใช่คอลัมน์คำนวณ/คงเหลือ/ร้อยละ) · name=ชื่อรายการ (ชื่อที่ขึ้นบรรทัดใหม่ให้ต่อเป็นรายการเดียว) code=รหัสงบประมาณถ้ามี · ตัวเลขต้องตรงกับข้อความใน PDF ทุกหลัก ห้ามเดา ห้ามปัดเศษ ช่องว่างหรือ "-" = 0 · title=หัวเรื่องรายงานที่มีคำว่า "เดือน ..." ถ้ามีในหน้านี้';
-async function bpPdf(f){const st=$('#st0');if(!S.key)throw Error('ต้องใส่ Gemini API Key (หน้าตั้งค่า) เพื่ออ่านไฟล์ PDF');
+async function bpPdf(f){const st=$('#st0');
  st.textContent='กำลังอ่าน PDF...';const pg=await bpRead(f),txt=pg.map(p=>p.cells.map(c=>c.join(' | ')).join('\n')),hd=pg[0].cells.slice(0,12),tok=new Set(pg.flatMap(p=>p.cells.flat()).filter(s=>BPN.test(s)).map(s=>R(bpVal(s)))),rows=[];let title='',total=null;
- for(let i=0;i<pg.length;i+=2){st.textContent=`Gemini กำลังอ่านหน้า ${i+1}-${Math.min(i+2,pg.length)} จาก ${pg.length}...`;
+ const loc=!S.key;if(loc){st.textContent='กำลังอ่านตารางจาก PDF (ในเครื่อง ไม่ใช้ Gemini)...';const r=bpLocal(pg);rows.push(...r.rows);if(r.total)total=r.total}
+ for(let i=0;!loc&&i<pg.length;i+=2){st.textContent=`Gemini กำลังอ่านหน้า ${i+1}-${Math.min(i+2,pg.length)} จาก ${pg.length}...`;
   const parts=[{text:BPP+(i?'\nหัวรายงาน (หน้า 1):\n'+hd.map(c=>c.join(' | ')).join('\n'):'')}];
   for(let j=i;j<Math.min(i+2,pg.length);j++)parts.push({text:`--- หน้า ${j+1} (ข้อความจาก PDF) ---\n`+txt[j]},{inline_data:{mime_type:'image/jpeg',data:pg[j].img}});
   const r=await bpGem(parts);rows.push(...(r.rows||[]));title=title||r.title||'';if(r.total&&BPK.some(k=>N(r.total[k])))total=r.total}
  const key=mkey(hd.map(c=>c.join('')).join(' '))||mkey(title)||askKey();if(!key)throw Error('ไม่ทราบเดือน/ปีของข้อมูล');
  const rs=rows.map(r=>Object.assign({name:nm(r.name),code:cd(r.code),note:nm(r.note),fx:{}},...BPK.map(k=>({[k]:N(r[k])})))).filter(r=>r.name&&!/^รวมทั้งสิ้น/.test(r.name));
- if(!rs.length)throw Error('Gemini ไม่พบรายการในไฟล์');BP={key,title:mkey(title)==key?nm(title):'',rows:rs,total,tok,hasT:tok.size>5,file:f.name};bpView()}
+ if(!rs.length)throw Error(loc?'อ่านตารางจาก PDF ไม่พบรายการ — ลองใส่ Gemini API Key (หน้าตั้งค่า) หรือใช้ไฟล์ Excel':'Gemini ไม่พบรายการในไฟล์');BP={key,title:mkey(title)==key?nm(title):'',rows:rs,total,tok,hasT:tok.size>5,file:f.name};bpView()}
 function bpChk(r,dup){r.w=[];r.bad={};const b=BP;BPK.forEach(k=>{if(b.hasT&&r[k]&&!r.fx[k]&&!b.tok.has(R(r[k]))){r.bad[k]=1}});
  if(Object.keys(r.bad).length)r.w.push('ตัวเลขไม่พบใน PDF: '+Object.keys(r.bad).map(k=>BPH[k]).join(', '));
  if(R(r.C-r.D-r.E-r.F-r.G-r.H)<-.005)r.w.push('ยอดคงเหลือติดลบ');if(BPK.some(k=>r[k]<0))r.w.push('มีค่าติดลบ');if(dup[r.name]>1)r.w.push('ชื่อรายการซ้ำ')}
