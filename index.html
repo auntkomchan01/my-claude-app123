@@ -61,7 +61,7 @@ input,select{font:inherit;padding:4px;border:1px solid #bbb;border-radius:4px}td
 <div class="row"><b>ตารางที่ 2 และ 3 (Excel)</b><input id="s_rank" placeholder="ยศ เช่น พ.ท." size="7" onchange="S.sign.rank=this.value;save()"><input id="s_name" placeholder="ชื่อ-สกุล (ไม่ต้องใส่ยศ)" size="22" onchange="S.sign.name=this.value;save()"><input id="s_pos" placeholder="ตำแหน่ง/แผนก" size="22" onchange="S.sign.pos=this.value;save()"><input id="s_date" placeholder="วันที่ เช่น 8 ธ.ค. 69" size="14" onchange="S.sign.date=this.value;save()"><button class="o" onclick="exportT()">⬇ ออกตารางที่ 1-3 (Excel)</button></div></div>
 <div class="card"><b>ตรวจสอบความสมดุล ตัดจ่าย ↔ เบิก</b> <small>(ตัดจ่าย = เอกสารที่แผนกควบคุมงบฯ ส่งให้การเงิน / เบิก = ที่การเงินเบิกสำเร็จจริง เป้าหมาย: เบิก = ตัดจ่าย 100%)</small><div class="row"><label><input type="checkbox" id="lt" onchange="render()"> แสดงเฉพาะรายการที่ยังไม่สมดุล</label></div><div id="prog"></div></div>
 <div class="card"><b>กระทบยอด จัดสรร → ตัดจ่าย → เบิก (รวมนำส่งคืน)</b><div id="rc"></div></div>
-<div class="card"><div class="row"><b>รายการเบิกที่บันทึกแล้ว</b><button class="o" onclick="exportT20()">⬇ ออกรายงาน ทบ.500-020 (Excel แยกรายเดือน)</button></div><div id="led"></div></div><div class="card"><b>นำส่งเงินคืนคลัง</b> <small>บันทึกเงินที่นำส่งคืนคลัง (ทุกประเภทงบ) เพื่อชี้แจงที่มาที่ไปของเงิน</small>
+<div class="card"><div class="row"><b>รายการเบิกที่บันทึกแล้ว</b><button class="o" onclick="exportFinMeet()">📊 รายงานการเงินเข้าประชุม (Excel)</button><button class="o" onclick="exportT20()">⬇ ออกรายงาน ทบ.500-020 (Excel แยกรายเดือน)</button></div><div id="led"></div></div><div class="card"><b>นำส่งเงินคืนคลัง</b> <small>บันทึกเงินที่นำส่งคืนคลัง (ทุกประเภทงบ) เพื่อชี้แจงที่มาที่ไปของเงิน</small>
 <div class="row"><input type="date" id="r_d"><input id="r_doc" size="18" placeholder="เลขที่ใบนำส่ง/เอกสาร"><select id="r_ty"><option>เงินงบประมาณ</option><option>เงินนอกงบประมาณ</option><option>เงินรายได้แผ่นดิน</option><option>อื่นๆ</option></select><select id="r_rs"><option>หมดความจำเป็นต้องใช้จ่าย</option><option>เงินเหลือจ่าย</option><option>ยกเลิกโครงการ/กิจกรรม</option><option>เบิกเกิน/จ่ายซ้ำ</option><option>อื่นๆ</option></select></div>
 <div class="row"><select id="r_un"><option value="">หน่วย (กรณีไม่ผูกรายการ)</option><option>ศม.</option><option>รร.ม.ศม.</option><option>ม.พัน.22 ศม.</option></select><select id="r_it" style="max-width:300px"></select><input id="r_am" size="14" placeholder="จำนวนเงินนำส่ง"><input id="r_nt" size="30" placeholder="หมายเหตุ / ที่มาของเงิน"><button class="o" onclick="addRet()">+ บันทึกนำส่งคืน</button></div><div id="rt"></div></div></section>
 <section id="p2" class="hide"><div class="card"><b>ฐานข้อมูลร่วม (Google Drive โดยตรง)</b>
@@ -576,6 +576,45 @@ async function impUnit(){const fs=[...$('#fu').files],k=$('#um').value;if(!fs.le
   (dup.length?`<br><small>ข้ามรายการที่เคยบันทึกแล้ว ${dup.length} รายการ</small>`:'')+
   (un.length?`<br><span class=bad>⚠ ยังไม่จับคู่รหัสงบประมาณ ${un.length} รายการ (${F(un.reduce((a,x)=>a+x.amt,0))} บาท) — เลือกรายการงบประมาณในตาราง "รายการรอบันทึก" ด้านบนแล้วกดบันทึก</span>`:'')+'</div>'}
 // ---- ส่งออก Excel ----
+// ---- รายงานแผนกการเงินสำหรับเข้าประชุม (ไม่แสดงรายการเบิกย่อย) ----
+async function exportFinMeet(){
+ const k=S.sel,fy=fyOf(k),inR=m=>fyOf(m)==fy&&m<=k,L=led(),items=S.items.length?S.items:provItems(k);
+ const RT=S.ret.filter(r=>inR(String(r.d).slice(0,7))).sort((a,b)=>a.d.localeCompare(b.d)),LN=(S.loans||[]).filter(o=>inR(lk(o))).sort((a,b)=>String(a.d1).localeCompare(String(b.d1))),AL=S.alloc.filter(a=>inR(a.mk));
+ if(!items.length&&!L.length&&!LN.length&&!RT.length)return alert('ยังไม่มีข้อมูล');
+ const {rows,t,un}=view(items,k),list=rows.filter(r=>!r.it.g),sum=(a,f='amt')=>R(a.reduce((x,o)=>x+(+o[f]||0),0)),
+  nameOf=id=>id?(byId(id)||{}).name||'?':'(ยังไม่จับคู่)',pct=(a,b)=>b?R(a/b*100):0,open=LN.filter(o=>{const c=lnClr(o);return !c||c>k}),um=L.filter(l=>!l.item);
+ const wb=new ExcelJS.Workbook(),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},font=(z,b)=>({name:'TH SarabunPSK',size:z,bold:!!b}),fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}}),NF='#,##0.00;[Red]-#,##0.00';
+ const sheet=(name,title,W)=>{const ws=wb.addWorksheet(name,{pageSetup:a4('1:2'),headerFooter:{oddFooter:'&Rหน้า &P / &N'}});W.forEach((w,i)=>ws.getColumn(i+1).width=w);
+  [title,`แผนกการเงิน (ฝกง.ศม.) · ปีงบประมาณ ${fy} · ข้อมูลสะสมถึง ${lbl(k)} · หน่วย: บาท`].forEach((v,i)=>{ws.mergeCells(i+1,1,i+1,W.length);Object.assign(ws.getCell(i+1,1),{value:v,font:font(i?16:22,!i),alignment:{horizontal:'center'}})});ws.n=4;return ws};
+ const line=(ws,v,bg,b)=>{const row=ws.getRow(ws.n++);v.forEach((x,i)=>{const c=row.getCell(i+1);c.value=x;c.border=bd;c.font=font(16,b);if(bg)c.fill=fill(bg);const num=typeof x=='number'||x&&x.formula;if(num&&i)c.numFmt=NF;c.alignment={vertical:'middle',wrapText:!num,shrinkToFit:!!num,horizontal:b&&bg=='FF1F4E78'?'center':num?'right':'left'};if(bg=='FF1F4E78')c.font={...font(16,1),color:{argb:'FFFFFFFF'}}});return row};
+ const table=(ws,cap,head,data,sc=[])=>{if(cap){ws.getCell(ws.n,1).value=cap;ws.getCell(ws.n++,1).font=font(18,1)}line(ws,head,'FF1F4E78',1);const a=ws.n;data.forEach(d=>line(ws,d));
+  if(!data.length)line(ws,['— ไม่มีรายการ —']);else if(sc.length)line(ws,head.map((_,i)=>{if(!i)return'รวม';if(!sc.includes(i))return'';const c=ws.getColumn(i+1).letter;return{formula:`SUM(${c}${a}:${c}${ws.n-1})`,result:R(data.reduce((x,d)=>x+(+d[i]||0),0))}}),'FFDDEBF7',1);ws.n++};
+ // 1 สรุป
+ const s1=sheet('1 สรุปเสนอที่ประชุม',`สรุปผลการเบิกจ่ายงบประมาณ ${lbl(k)}`,[46,20,20,20,20,18,18]);
+ const q=Math.ceil(((+k.split('-')[1]+2)%12+1)/3),tg=TG['ภาพรวม'][q-1][1],gap=R(Math.max(0,t.net*tg/100-t.w)),over=list.filter(r=>r.A<-.005),owe=list.filter(r=>r.A>.005).sort((a,b)=>b.A-a.A);
+ table(s1,'ภาพรวม',['ตัวชี้วัด','จำนวน'],[['งบจัดสรรสุทธิ',R(t.net)],['ตัดจ่าย (แผนก คง.)',R(t.H)],['เบิกจ่ายแล้วสะสม',R(t.w)],['เบิกจ่ายเฉพาะเดือนนี้',sum(L.filter(l=>lk(l)==k))],['ค้างเบิก (ตัดจ่าย - เบิกแล้ว)',R(t.A)],['ร้อยละเบิกจ่ายต่อจัดสรร',R(t.M)],['ร้อยละเบิกจ่ายต่อตัดจ่าย',R(t.P)],[`เป้าหมายเบิกจ่าย ทบ. ไตรมาส ${q} (ร้อยละ)`,tg],['วงเงินที่ต้องเบิกเพิ่มให้ถึงเป้าหมาย',gap],['เงินยืมรอเบิกใช้หนี้',sum(open)],['เงินนำส่งคืนคลังสะสม',sum(RT)],['ได้รับจัดสรรเพิ่ม (ตามที่บันทึก)',sum(AL)]]);
+ table(s1,'แยกตามหน่วย',['หน่วย','จัดสรรสุทธิ','ตัดจ่าย','เบิกแล้ว','ค้างเบิก','% เบิก/จัดสรร','% เบิก/ตัดจ่าย'],un.map(r=>[r.it.name,R(r.net),R(r.H),R(r.w),R(r.A),R(r.M),R(r.P)]),[1,2,3,4]);
+ table(s1,'ยอดหักและประเภทการจ่าย',['ประเภทการจ่าย','ขอเบิก','ภาษีหัก ณ ที่จ่าย','ค่าปรับ','ค่าธรรมเนียม','สุทธิ'],[['direct','จ่ายตรงผู้ขาย'],['gov','จ่ายผ่านส่วนราชการ']].map(([m,n])=>{const a=L.filter(l=>(l.mode=='direct')==(m=='direct'));return[n,sum(a),sum(a,'wh'),sum(a,'fn'),sum(a,'fe'),sum(a,'net')]}),[1,2,3,4,5]);
+ table(s1,'ประเด็นเสนอที่ประชุม',['ประเด็น','รายการ (จำนวน)','จำนวนเงิน'],[['ค้างเบิก — เร่งรัดเอกสารเบิก',owe.length,sum(owe,'A')],['เบิกเกินตัดจ่าย — ประสานแผนก คง.',over.length,R(-sum(over,'A'))],['เงินยืมยังไม่ใช้หนี้',open.length,sum(open)],['รายการเบิกยังไม่จับคู่รหัสงบประมาณ (ยังไม่นับยอด)',um.length,sum(um)]]);
+ const sg=S.sign;s1.n++;['ตรวจถูกต้อง',nm(sg.rank),`(${nm(sg.name)})`,nm(sg.pos),nm(sg.date)].forEach(v=>{s1.mergeCells(s1.n,4,s1.n,6);Object.assign(s1.getCell(s1.n++,4),{value:v,font:font(18),alignment:{horizontal:'center'}})});
+ // 2 รายเดือน
+ const s2=sheet('2 ความเคลื่อนไหวรายเดือน','ความเคลื่อนไหวรายเดือน',[14,19,17,15,17,19,20,19,19]);
+ table(s2,'',['เดือน','ขอเบิก','ภาษี','ค่าปรับ','ค่าธรรมเนียม','สุทธิ','เบิกสะสม','เงินยืมที่ยืม','นำส่งคืนคลัง'],mons(fy).filter(m=>m<=k).map(m=>{const a=L.filter(l=>lk(l)==m);return[lbl(m),sum(a),sum(a,'wh'),sum(a,'fn'),sum(a,'fe'),sum(a,'net'),sum(L.filter(l=>lk(l)<=m)),sum(LN.filter(o=>lk(o)==m)),sum(RT.filter(r=>String(r.d).slice(0,7)==m))]}),[1,2,3,4,5,7,8]);
+ // 3 รายการงบประมาณ
+ const s3=sheet('3 รายการงบประมาณ','ผลการเบิกจ่ายตามรายการและกลุ่มงบ',[8,52,15,18,18,17,18,18,13,13,17,20]);
+ line(s3,['ลำดับ','รายการ','หน่วย','จัดสรรสุทธิ','ตัดจ่าย','เบิกเดือนนี้','เบิกสะสม','ค้างเบิก','% เบิก/ตัดจ่าย','% เบิก/จัดสรร','เงินยืมรอใช้หนี้','สถานะ'],'FF1F4E78',1);
+ const vals=r=>[R(r.net),R(r.H),R(r.wm),R(r.w),R(r.A),R(r.P),R(r.M),R(r.lw)];
+ rows.forEach((r,i)=>line(s3,[i+1,r.it.name,r.it.g?'':r.it.unit||'',...vals(r),r.A>.005?'ค้างเบิก':r.A<-.005?'เบิกเกินตัดจ่าย':r.H?'ครบแล้ว':'-'],r.it.g?'FF'+(gcol(r.it.name)||'#FCE4EC').slice(1):'',r.it.g));
+ line(s3,['','รวมทั้งสิ้น','',...vals(t),''],'FFDDEBF7',1);s3.views=[{state:'frozen',ySplit:4,xSplit:2}];
+ // 4 ติดตาม
+ const s4=sheet('4 รายการต้องติดตาม','รายการค้างเบิก / เบิกเกินตัดจ่าย',[56,16,19,19,19,15]),follow=a=>a.map(r=>[r.it.name,r.it.unit||'',R(r.H),R(r.w),R(r.A),R(r.P)]),H4=['รายการ','หน่วย','ตัดจ่าย','เบิกแล้ว','ส่วนต่าง','% เบิก/ตัดจ่าย'];
+ table(s4,'ค้างเบิก (เรียงจากมากไปน้อย)',H4,follow(owe),[2,3,4]);table(s4,'เบิกเกินตัดจ่าย',H4,follow(over),[2,3,4]);
+ // 5 เงินยืม คืนคลัง จัดสรรเพิ่ม
+ const s5=sheet('5 เงินยืม-คืนคลัง-จัดสรร','เงินยืม เงินนำส่งคืนคลัง และงบจัดสรรเพิ่ม',[14,24,20,48,18,26,30]);
+ table(s5,'เงินยืมราชการ',['วันที่','ประเภทเงินยืม','เลขที่เอกสาร','รายการงบประมาณ','จำนวนเงิน','สถานะ','หมายเหตุ'],LN.map(o=>{const c=lnClr(o);return[fd(o.d1),LK[o.k]||'',o.doc,nameOf(o.item),+o.amt,c&&c<=k?`เบิกใช้หนี้แล้ว ${lbl(c)}`:'รอเบิกใช้หนี้',o.nt||'']}),[4]);
+ table(s5,'เงินนำส่งคืนคลัง',['วันที่','ประเภทเงิน','เลขที่เอกสาร','รายการงบประมาณ','จำนวนเงิน','สาเหตุ','หมายเหตุ'],RT.map(r=>[fd(r.d),r.ty||'',r.doc,r.item?nameOf(r.item):r.unit||'',+r.amt,r.rs||'',r.note||'']),[4]);
+ table(s5,'งบประมาณที่ได้รับจัดสรรเพิ่ม',['วันที่','เดือนข้อมูล','เลขที่เอกสาร','รายการงบประมาณ','จำนวนเงิน','','หมายเหตุ'],AL.map(a=>[fd(a.d),lbl(a.mk),a.doc||'',nameOf(a.item),+a.amt,'',a.note||'']),[4]);
+ const buf=await wb.xlsx.writeBuffer(),el=document.createElement('a');el.href=URL.createObjectURL(new Blob([buf]));el.download=`รายงานการเงินเข้าประชุม_${k}.xlsx`;el.click()}
 // หน้ากระดาษ A4 แนวนอน พอดีความกว้าง 1 หน้า และพิมพ์หัวตารางซ้ำทุกหน้า
 const a4=t=>({paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,printTitlesRow:t,margins:{left:.25,right:.25,top:.3,bottom:.4,header:.1,footer:.15}});
 async function exportX(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const {rows}=view(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('รายการงบประมาณ',{pageSetup:a4('1:5'),headerFooter:{oddFooter:'&Rหน้า &P / &N'}});
