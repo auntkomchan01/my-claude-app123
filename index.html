@@ -241,7 +241,7 @@ function render(){loanSync();selbar();gfRender();dsRender();$('#gk').value=S.key
  L.forEach(l=>{const k=gk(l);if(!k)return;const g=GG[k]||(GG[k]={n:0,amt:0,wh:0,fn:0,fe:0,net:0,i:gi++});g.n++;g.amt+=+l.amt||0;g.wh+=+l.wh||0;g.fn+=+l.fn||0;g.fe+=+l.fe||0;g.net+=+l.net||0});
  const gtr=l=>{const g=GG[gk(l)];return g&&g.n>1&&g.i%2?' style="background:#f3f8ff"':''};
  const gcell=l=>{const k=gk(l),g=GG[k]||{n:1,amt:+l.amt||0,wh:+l.wh||0,fn:+l.fn||0,fe:+l.fe||0,net:+l.net||0};const d=[['ภาษี',g.wh],['ปรับ',g.fn],['ธรรมเนียม',g.fe]].filter(x=>Math.abs(x[1])>=.005);
-  return `<b>${F(g.amt)}</b>${g.n>1?`<br><small>ฎีกาเดียวกัน ${g.n} รายการ</small>`:''}${d.length?`<br><small style="color:#c00">หัก ${d.map(x=>x[0]+' '+F(x[1])).join(' · ')}</small><br><small>สุทธิ <b>${F(g.net)}</b></small>`:''}`};
+  return `<b>${F(g.amt)}</b>${g.n>1?`<br><small>ฎีกาเดียวกัน ${g.n} รายการ</small>`:''}${d.length?`<br><small style="color:#c00">หัก ${d.map(x=>x[0]+' '+F(x[1])).join(' · ')}</small><br><small>สุทธิ <b>${F(g.net)}</b></small>`:''}<br><button class=g style="padding:1px 6px" onclick="gDet('${l.id}')">🔍 ดูยอดแจง</button>`};
  $('#led').innerHTML=L.length?(uc?`<div class=bad>มี ${uc} รายการยังไม่จับคู่ — ยังไม่นับในยอดเบิก</div>`:'')+`<table><tr><th>ลิ้งเดือน</th><th>ประเภทจ่าย</th><th>วันที่บันทึก</th><th>ผ่านรายการ</th><th>ประเภท</th><th>เลขที่เอกสาร</th><th>ผู้ขาย</th><th>อ้างอิง</th><th>รหัสงบประมาณ</th><th>รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th><th></th><th>ยอดเบิกฎีกา</th></tr>`+L.map(l=>`<tr${gtr(l)}><td>${lbl(lk(l))}</td><td>${l.mode=='direct'?'จ่ายตรงผู้ขาย':'ผ่านส่วนราชการ'}</td><td>${fd(l.d1)}</td><td>${fd(l.d2)}</td><td>${l.ty}</td><td>${l.doc}</td><td>${l.vd}</td><td>${l.rf}</td><td>${l.code}</td><td>${l.item?(byId(l.item)||{name:'?'}).name:`<select onchange="asg('${l.id}',this.value)">${opt('')}</select>`}</td><td class=n>${F(l.amt)}</td><td class=n>${F(l.wh)}</td><td class=n>${F(l.fn)}</td><td class=n>${F(l.fe)}</td><td class=n>${F(l.net)}</td><td><button class=o onclick="ledEdit('${l.id}')">✎ แก้ไข</button> <button class=g onclick="undo('${l.id}')">ลบ</button></td><td class=n>${gcell(l)}</td></tr>`).join('')+'</table>':'<small>ยังไม่มีรายการเบิกในปีงบประมาณนี้ (ถึงเดือนที่เลือก)</small>';renderRet();renderRec();renderCmp();renderW();renderLoan();renderPlan()}
 const lk=l=>l.mk||String(l.d1||'').slice(0,7),led=()=>S.led.filter(l=>{const k=lk(l);return fyOf(k)==fyOf(S.sel)&&k<=S.sel}).sort((a,b)=>b.d1.localeCompare(a.d1));
 function edG(id,k,v){const it=S.items.find(a=>a.id==id);if(!it)return;if(String(v).trim()===''){if(it.ov)delete it.ov[k]}else(it.ov=it.ov||{})[k]=N(v);if(it.ov&&!Object.keys(it.ov).length)delete it.ov;save();render()}
@@ -797,6 +797,23 @@ function fillIt(f){const u=$('#m_un').value,its=ref().filter(a=>!u||a.unit==u),k
 function onIt(keep){const id=$('#m_it').value,h=$('#m_hint');if(!id){h.innerHTML='';return}const it=byId(id),r=view().rows.find(x=>x.it.id==id)||{H:0,w:0,A:0};
  if(!keep){$('#m_cd').value=(it.code||'').split(/[,;\s]+/)[0]||'';if(r.A>0)$('#m_am').value=R(r.A)}
  h.innerHTML=`<small>${it.unit} · ตัดจ่าย ${F(r.H)} · เบิกแล้ว ${F(r.w)} · <b class="${r.A>.005?'bad':'ok'}">ต้องเบิกอีก ${F(r.A)}</b></small>`}
+// ---- ดูยอดแจงรายการเบิกของฎีกา (อ้างอิง + เลขที่เอกสารเดียวกัน) ----
+function gClose(){const v=$('#g_dlg');if(v)v.remove()}
+function gDet(id){const l=S.led.find(x=>x.id==id);if(!l)return;gClose();
+ const k=(l.rf&&l.doc)?String(l.rf).trim()+'|'+String(l.doc).trim():'',gk=x=>(x.rf&&x.doc)?String(x.rf).trim()+'|'+String(x.doc).trim():'',
+ M=(k?S.led.filter(x=>gk(x)==k):[l]).slice().sort((a,b)=>String(a.d1||'').localeCompare(String(b.d1||''))),
+ T=M.reduce((t,x)=>{['amt','wh','fn','fe','net'].forEach(f=>t[f]+=+x[f]||0);return t},{amt:0,wh:0,fn:0,fe:0,net:0}),
+ nmI=x=>x.item?he((byId(x.item)||{name:'?'}).name):'<span class=bad>ยังไม่จับคู่</span>',
+ by={};M.forEach(x=>{const n=x.item?(byId(x.item)||{name:'?'}).name:'(ยังไม่จับคู่)',o=by[n]||(by[n]={n:0,amt:0,net:0});o.n++;o.amt+=+x.amt||0;o.net+=+x.net||0});
+ const v=document.createElement('div');v.id='g_dlg';v.style.cssText='position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 10px';
+ v.innerHTML=`<div role=dialog aria-modal=true aria-label="ยอดแจงรายการเบิก" class=card style="width:100%;max-width:1000px;margin:0"><b>🔍 ยอดแจงรายการเบิก — ฎีกา</b>
+ <div style="margin:6px 0;font-size:13px">เลขอ้างอิง <b>${he(l.rf||'-')}</b> · เลขที่เอกสาร <b>${he(l.doc||'-')}</b> · ${M.length} รายการ · ขอเบิกรวม <b>${F(T.amt)}</b> บาท · สุทธิ <b>${F(T.net)}</b> บาท</div>
+ <div style="overflow-x:auto"><table><tr><th>ที่</th><th>ลิ้งเดือน</th><th>วันที่เบิก</th><th>ผู้ขาย</th><th>รหัสงบประมาณ</th><th>รายการงบประมาณ</th><th>ขอเบิก</th><th>ภาษี</th><th>ปรับ</th><th>ธรรมเนียม</th><th>สุทธิ</th></tr>`+
+ M.map((x,i)=>`<tr${x.id==id?' style="background:#fff8e1"':''}><td align=center>${i+1}</td><td>${lbl(lk(x))}</td><td>${fd(x.d1)}</td><td>${he(x.vd||'')}</td><td>${he(x.code||'')}</td><td>${nmI(x)}</td><td class=n>${F(x.amt)}</td><td class=n>${F(x.wh)}</td><td class=n>${F(x.fn)}</td><td class=n>${F(x.fe)}</td><td class=n>${F(x.net)}</td></tr>`).join('')+
+ `<tr class=T><td colspan=6>รวมยอดฎีกา</td><td class=n>${F(T.amt)}</td><td class=n>${F(T.wh)}</td><td class=n>${F(T.fn)}</td><td class=n>${F(T.fe)}</td><td class=n>${F(T.net)}</td></tr></table></div>`+
+ (Object.keys(by).length>1?`<div style="margin-top:10px"><b>สรุปตามรายการงบประมาณ</b><table><tr><th>รายการงบประมาณ</th><th>จำนวนรายการ</th><th>ขอเบิก</th><th>สุทธิ</th></tr>${Object.entries(by).map(([n,o])=>`<tr><td>${he(n)}</td><td align=center>${o.n}</td><td class=n>${F(o.amt)}</td><td class=n>${F(o.net)}</td></tr>`).join('')}</table></div>`:'')+
+ `<div class=row style="margin-top:10px"><button class=g onclick="gClose()">ปิด</button></div></div>`;
+ v.onkeydown=e=>{if(e.key=='Escape')gClose()};v.onclick=e=>{if(e.target===v)gClose()};v.tabIndex=-1;document.body.appendChild(v);v.focus()}
 // ---- ตัดจ่ายไว้ก่อน → กด "เบิกเรียบร้อย" แล้วลิ้งตัดงบอัตโนมัติ ณ วันที่ลงเบิก ----
 const planOf=id=>(S.plan||[]).filter(p=>p.item==id).reduce((a,p)=>a+p.amt,0),
 planMk=d=>d?be(d).slice(0,7):'';
