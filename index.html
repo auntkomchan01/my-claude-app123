@@ -183,6 +183,12 @@ function view(items=S.items,key=S.sel){const fy=fyOf(key),w={};
  const t={it:{name:'รวมทั้งสิ้น',T:1}};K.forEach(k=>t[k]=rows.filter(r=>r.it.g).reduce((a,r)=>a+r[k],0));fin(t);const un=UN.map(u=>{const r={it:{name:u,u:1}};K.forEach(k=>r[k]=rows.filter(x=>!x.it.g&&x.it.unit==u).reduce((a,x)=>a+x[k],0));fin(r);return r});return{rows,t,un}}
 const pc=x=>F(x)+'%',bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%;background:${p>=99.995?'#1e8e4e':'#2e6bd6'}"></i></div>`,
 st=r=>r.H===0&&r.w===0?'':Math.abs(r.A)<.005?'<span class=ok>✓ สมดุล</span>':r.A>0?'<span class=bad>ค้างเบิก</span>':'<span class=bad>เบิกเกินตัดจ่าย</span>';
+// ยอดเบิกสุทธิ = เบิก − นำส่งคืน (ใช้กับสรุปรายหน่วยและตารางที่ 1-3)
+function netView(V){const {o,u}=retBy(S.sel),sum=x=>Object.values(x).reduce((a,b)=>a+b,0);let buf=0;
+ const net=(r,rt)=>{const x={...r,rt,w:R(r.w-rt)};fin(x);return x};
+ const rows=V.rows.map(r=>{if(r.it.g){const x=net(r,buf);buf=0;return x}const rt=o[r.it.id]||0;buf+=rt;return net(r,rt)});
+ const un=V.un.map(r=>net(r,rows.filter(x=>!x.it.g&&x.it.unit==r.it.name).reduce((a,x)=>a+x.rt,0)+(u[r.it.name]||0)));
+ return{rows,un,t:net(V.t,sum(o)+sum(u))}}
 // ---- แสดงผล ----
 // แสดงตามลำดับแบบรายงาน: แถวกลุ่มงบอยู่ใต้รายการของกลุ่ม (cnt = จำนวนรายการในกลุ่ม ใช้ทำสูตร SUM)
 function headFirst(rows){let c=0;return rows.map(r=>{if(r.it.g){const o=Object.assign({},r,{cnt:c});c=0;return o}c++;return r})}
@@ -229,7 +235,8 @@ function render(){loanSync();selbar();gfRender();dsRender();$('#gk').value=S.key
  P.forEach((x,k)=>{p+=`<tr><td>${x.dup?'<span class=bad>ซ้ำ-ข้าม</span>':x.item?'<span class=ok>จับคู่แล้ว</span>':'<span class=bad>ยังไม่จับคู่</span>'}</td><td>${mn(x)}</td><td>${fd(x.d1)}</td><td>${x.ty} ${x.doc}</td><td>${x.vd}</td><td>${x.rf}</td><td>${x.code}</td><td class=n>${F(x.amt)}</td><td class=n>${F(x.net)}</td><td><select style="max-width:260px" onchange="P[${k}].item=this.value;render()">${opt(x.item)}</select></td><td><button class="g" onclick="P.splice(${k},1);render()">ลบ</button></td></tr>`});
  const ok=P.filter(x=>!x.dup);$('#pend').innerHTML=P.length?p+`</table><div class="row"><button class="o" onclick="commit()">✔ บันทึกการเบิก ${ok.length} รายการ (ขอเบิก ${F(ok.reduce((a,x)=>a+x.amt,0))})</button><label><input type="checkbox" id="rem" checked> จดจำรหัสนี้กับรายการที่เลือก (ครั้งต่อไปจับคู่อัตโนมัติ)</label><button class="g" onclick="P=[];render()">ล้างรายการรอ</button></div>`:'';
  const tgq=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3),tg=TG['ภาพรวม'][tgq-1];
- $('#un').innerHTML=S.items.length?`<table><tr><th>หน่วย</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ค้างเบิก</th><th>% ใช้จ่าย (ผคง.)</th><th>% เบิก/จัดสรร</th><th>% เบิก/ตัดจ่าย</th><th></th></tr>`+[...un,t].map(r=>`<tr class="${r.it.T?'T':''}"><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.J)}</td><td class=n>${pc(r.M)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.M)}</td></tr>`).join('')+`</table><small>เป้าหมาย ทบ. ไตรมาส ${tgq}: ใช้จ่าย ${tg[0]}% / เบิกจ่าย ${tg[1]}% (ภาพรวม) — ผลจริง ใช้จ่าย ${pc(t.J)} / เบิกจ่าย ${pc(t.M)} · ปรับหน่วยของแต่ละรายการได้ที่คอลัมน์ "หน่วย" ในหน้าแผนกควบคุมงบประมาณ</small>`:'';
+ const NV=netView(view());
+  $('#un').innerHTML=S.items.length?`<table><tr><th>หน่วย</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>นำส่งคืน</th><th>ค้างเบิก (หลังหักนำส่ง)</th><th>% ใช้จ่าย (ผคง.)</th><th>% เบิกสุทธิ/จัดสรร</th><th>% เบิกสุทธิ/ตัดจ่าย</th><th></th></tr>`+[...NV.un,NV.t].map(r=>`<tr class="${r.it.T?'T':''}"><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w+r.rt)}</td><td class=n>${F(r.rt)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.J)}</td><td class=n>${pc(r.M)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.M)}</td></tr>`).join('')+`</table><small>เป้าหมาย ทบ. ไตรมาส ${tgq}: ใช้จ่าย ${tg[0]}% / เบิกจ่าย ${tg[1]}% (ภาพรวม) — ผลจริง ใช้จ่าย ${pc(NV.t.J)} / เบิกจ่าย ${pc(NV.t.M)} · ปรับหน่วยของแต่ละรายการได้ที่คอลัมน์ "หน่วย" ในหน้าแผนกควบคุมงบประมาณ</small>`:'';
  $('#um').innerHTML=Object.keys(S.months).sort().reverse().map(k=>`<option value="${k}" ${k==S.sel?'selected':''}>${lbl(k)}</option>`).join('');
  ['rank','name','pos','date'].forEach(k=>$('#s_'+k).value=S.sign[k]||'');
  renderBal(rows,t);
@@ -737,7 +744,7 @@ function tbl(wb,name,title,data,t){const ws=wb.addWorksheet(name,{pageSetup:{ori
  if(nm(sg.date))SL.push(['J',nm(sg.date),{horizontal:'center'}]);
  SL.forEach(([c,v,al],i)=>{const r=tt+2+i;ws.mergeCells(`${c}${r}:L${r}`);Object.assign(ws.getCell(`${c}${r}`),{value:v,font:fn(18),alignment:{...al,vertical:'middle'}});ws.getRow(r).height=27});
  ws.views=[{state:'frozen',ySplit:5,xSplit:2}]}
-async function exportT(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const V=view(),{rows,t}=V,un=unAll(V.un,t),wb=new ExcelJS.Workbook(),fy=fyOf(S.sel),sf=` (ข้อมูล ณ ${lbl(S.sel)})`,q=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3);
+async function exportT(){if(!S.items.length)return alert('ยังไม่มีข้อมูลเดือนนี้');const V=netView(view()),{rows,t}=V,un=unAll(V.un,t),wb=new ExcelJS.Workbook(),fy=fyOf(S.sel),sf=` (ข้อมูล ณ ${lbl(S.sel)} · เบิกจ่ายหักเงินนำส่งคืนแล้ว)`,q=Math.ceil(((+S.sel.split('-')[1]+2)%12+1)/3);
  const w1=wb.addWorksheet('ตารางที่ 1 เป้าหมาย ทบ.'),fn=(s,b)=>({name:'TH SarabunPSK',size:s,bold:!!b}),th={style:'thin'},bd={top:th,left:th,bottom:th,right:th},fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
  w1.mergeCells('A1:I1');Object.assign(w1.getCell('A1'),{value:'ตารางเป้าหมายการใช้จ่ายงบประมาณที่ ทบ. กำหนด และผลการดำเนินงานของ ศม. (ร้อยละ)'+sf,font:fn(18,1),alignment:{horizontal:'center'}});
  w1.mergeCells('A2:A3');w1.getCell('A2').value='รายจ่าย';[1,2,3,4].forEach(i=>{const c=2*i;w1.mergeCells(2,c,2,c+1);w1.getCell(2,c).value='ไตรมาสที่ '+i;w1.getCell(3,c).value='ใช้จ่าย';w1.getCell(3,c+1).value='เบิกจ่าย'});
