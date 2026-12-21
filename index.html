@@ -232,10 +232,8 @@ function render(){loanSync();selbar();gfRender();dsRender();$('#gk').value=S.key
  $('#un').innerHTML=S.items.length?`<table><tr><th>หน่วย</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ค้างเบิก</th><th>% ใช้จ่าย (ผคง.)</th><th>% เบิก/จัดสรร</th><th>% เบิก/ตัดจ่าย</th><th></th></tr>`+[...un,t].map(r=>`<tr class="${r.it.T?'T':''}"><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.J)}</td><td class=n>${pc(r.M)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.M)}</td></tr>`).join('')+`</table><small>เป้าหมาย ทบ. ไตรมาส ${tgq}: ใช้จ่าย ${tg[0]}% / เบิกจ่าย ${tg[1]}% (ภาพรวม) — ผลจริง ใช้จ่าย ${pc(t.J)} / เบิกจ่าย ${pc(t.M)} · ปรับหน่วยของแต่ละรายการได้ที่คอลัมน์ "หน่วย" ในหน้าแผนกควบคุมงบประมาณ</small>`:'';
  $('#um').innerHTML=Object.keys(S.months).sort().reverse().map(k=>`<option value="${k}" ${k==S.sel?'selected':''}>${lbl(k)}</option>`).join('');
  ['rank','name','pos','date'].forEach(k=>$('#s_'+k).value=S.sign[k]||'');
- const lt=$('#lt').checked;let g=`<table><tr><th>รายการ</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>ค้างเบิก</th><th>% เบิก/ตัดจ่าย</th><th></th><th>สถานะ</th><th></th></tr>`;
- rows.filter(r=>!r.it.g&&(r.H||r.w)&&(!lt||Math.abs(r.A)>=.005)).forEach(r=>g+=`<tr><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n>${F(r.w)}</td><td class=n>${F(r.A)}</td><td class=n>${pc(r.P)}</td><td>${bar(r.P)}</td><td>${st(r)}</td><td>${r.A>0.005?`<button onclick="fill('${r.it.id}',${r.A})">เบิกส่วนค้าง</button>`:''}</td></tr>`);
- $('#prog').innerHTML=S.items.length?g+`<tr class=T><td>รวม</td><td class=n>${F(t.net)}</td><td class=n>${F(t.H)}</td><td class=n>${F(t.w)}</td><td class=n>${F(t.A)}</td><td class=n>${pc(t.P)}</td><td colspan=3>${bar(t.P)}</td></tr></table>`:'<small>ยังไม่มีข้อมูลตัดจ่ายของเดือนนี้</small>';
- const L=led();const uc=L.filter(l=>!l.item).length;
+ renderBal(rows,t);
+  const L=led();const uc=L.filter(l=>!l.item).length;
  // รวมยอดฎีกา: อ้างอิง + เลขที่เอกสาร เหมือนกัน = ฎีกาชุดเดียวกัน
  const gk=l=>(l.rf&&l.doc)?String(l.rf).trim()+'|'+String(l.doc).trim():'',GG={};let gi=0;
  L.forEach(l=>{const k=gk(l);if(!k)return;const g=GG[k]||(GG[k]={n:0,amt:0,wh:0,fn:0,fe:0,net:0,i:gi++});g.n++;g.amt+=+l.amt||0;g.wh+=+l.wh||0;g.fn+=+l.fn||0;g.fe+=+l.fe||0;g.net+=+l.net||0});
@@ -887,6 +885,38 @@ function planCommit(id){const i=S.plan.findIndex(a=>a.id==id);if(i<0){planClose(
  if(S.led.some(l=>dk(l)==dk(e))&&!confirm('มีรายการเบิกที่เลขที่เอกสาร/เลขอ้างอิง/รหัส/ยอดเดียวกันอยู่แล้ว บันทึกซ้ำหรือไม่?'))return;
  S.led.push({...e,id:U()});if(e.item&&e.code)S.map[e.code]=e.item;S.plan.splice(i,1);S.del.push(id);planClose();save();render();
  const k=planMk(d);alert(`เบิกเรียบร้อย — ลิ้งตัดงบประมาณเดือน ${lbl(k)} แล้ว`+(k>S.sel?`\n(เป็นเดือนล่วงหน้า ยอดจะแสดงเมื่อเลือกดูเดือน ${lbl(k)})`:''))}
+// ---- ตรวจสอบความสมดุล + หักล้างนำส่งคืน ----
+function renderBal(rows,t){const lt=$('#lt').checked,{o,u}=retBy(S.sel),cl=v=>v<-.005?' style="color:#c00"':'';
+ const list=rows.filter(r=>!r.it.g&&(r.H||r.w||o[r.it.id]||r.I<-.005)).map(r=>({r,rt:o[r.it.id]||0,d:R(r.A+(o[r.it.id]||0))}));
+ const tr=Object.values(o).reduce((a,b)=>a+b,0),un=Object.values(u).reduce((a,b)=>a+b,0);
+ let g=`<table><tr><th>รายการ</th><th>จัดสรรสุทธิ</th><th>ตัดจ่าย</th><th>เบิกแล้ว</th><th>นำส่งคืน</th><th>ค้างเบิก (หลังหักนำส่ง)</th><th>% เบิกสุทธิ/ตัดจ่าย</th><th></th><th>สถานะ</th><th></th></tr>`;
+ list.filter(x=>!lt||Math.abs(x.d)>=.005||x.r.I<-.005).forEach(({r,rt,d})=>{const p=r.H?(r.w-rt)/r.H*100:0;
+  let s=Math.abs(d)<.005?`<span class=ok>✓ ${rt?'สมดุล (หักล้างนำส่งแล้ว)':'สมดุล'}</span>`:d>0?`<span class=bad>${rt&&r.A<-.005?'นำส่งเกินยอดเบิกเกิน':'ค้างเบิก'}</span>`:`<span class=bad>เบิกเกิน ${F(-d)}</span>`;
+  if(r.I<-.005)s+=`<br><span class=bad>งบติดลบ ${F(r.I)}</span>`;if(r.w<-.005)s+=`<br><span class=bad>ยอดเบิกติดลบ</span>`;
+  const fix=d<-.005||rt||r.I<-.005||r.w<-.005;
+  g+=`<tr><td>${r.it.name}</td><td class=n>${F(r.net)}</td><td class=n>${F(r.H)}</td><td class=n${cl(r.w)}>${F(r.w)}</td><td class=n>${F(rt)}</td><td class=n${cl(d)}>${F(d)}</td><td class=n>${pc(p)}</td><td>${bar(p)}</td><td>${s}</td><td>${d>.005?`<button onclick="fill('${r.it.id}',${d})">เบิกส่วนค้าง</button>`:''}${fix?`<button class=o onclick="offOpen('${r.it.id}')">⇄ หักล้างนำส่ง</button>`:''}</td></tr>`});
+ const d=R(t.A+tr),p=t.H?(t.w-tr)/t.H*100:0;
+ $('#prog').innerHTML=S.items.length?g+`<tr class=T><td>รวม</td><td class=n>${F(t.net)}</td><td class=n>${F(t.H)}</td><td class=n>${F(t.w)}</td><td class=n>${F(tr)}</td><td class=n>${F(d)}</td><td class=n>${pc(p)}</td><td colspan=3>${bar(p)}</td></tr></table>`+(un?`<div class=bad>นำส่งคืนที่ยังไม่ผูกรายการ ${F(un)} — กด "หักล้างนำส่ง" ที่รายการเบิกเกินเพื่อนำมาใช้</div>`:''):'<small>ยังไม่มีข้อมูลตัดจ่ายของเดือนนี้</small>'}
+const offInfo=id=>{const r=view().rows.find(x=>x.it.id==id),rt=retBy(S.sel).o[id]||0;return{r,rt,need:Math.max(0,R(-(r.A+rt)))}};
+const offList=()=>S.ret.filter(q=>{const k=String(q.d).slice(0,7);return fyOf(k)==fyOf(S.sel)&&k<=S.sel});
+function offOpen(id){let m=$('#offDlg');if(!m){m=document.createElement('dialog');m.id='offDlg';m.style.cssText='width:min(860px,94vw);max-height:88vh;overflow:auto';document.body.appendChild(m)}
+ const {r,rt,need}=offInfo(id),L=offList(),mine=L.filter(q=>q.item==id),free=L.filter(q=>!q.item&&(!q.unit||q.unit==r.it.unit));
+ const tb=(a,btn)=>a.length?`<table><tr><th>วันที่</th><th>เลขที่เอกสาร</th><th>สาเหตุ</th><th>จำนวน</th><th></th></tr>`+a.map(q=>`<tr><td>${fd(q.d)}</td><td>${q.doc}</td><td>${q.rs}</td><td class=n>${F(q.amt)}</td><td>${btn(q)}</td></tr>`).join('')+'</table>':'<small>ไม่มีรายการ</small>';
+ m.innerHTML=`<h3>${r.it.name} (${r.it.unit})</h3><p>ตัดจ่าย ${F(r.H)} · เบิก ${F(r.w)} · นำส่งที่ผูกแล้ว ${F(rt)} · <b>เบิกเกินคงเหลือ ${F(need)}</b>${r.I<-.005?`<br><span class=bad>งบจัดสรรคงเหลือติดลบ ${F(r.I)} (การนำส่งไม่ได้เพิ่มงบจัดสรร)</span>`:''}</p>
+ <b>นำส่งที่ผูกกับรายการนี้</b>${tb(mine,q=>`<button class=g onclick="offUnlink('${q.id}','${id}')">ยกเลิกผูก</button>`)}
+ <p><b>นำส่งที่ยังไม่ผูกรายการ</b></p>${tb(free,q=>need?`<button class=o onclick="offLink('${q.id}','${id}')">หักล้าง ${F(Math.min(need,q.amt))}</button>`:'')}
+ ${need?`<p><b>บันทึกนำส่งใหม่เพื่อหักล้าง</b></p><div class=row><input type=date id=of_d value="${new Date().toISOString().slice(0,10)}"><input id=of_doc placeholder="เลขที่ใบนำส่ง"><input id=of_am value="${need.toFixed(2)}"><button class=o onclick="offNew('${id}')">บันทึกและหักล้าง</button></div>`:''}
+ <p><button class=g onclick="$('#offDlg').close()">ปิด</button></p>`;if(!m.open)m.showModal()}
+// แทนที่ด้วย id ใหม่ เพื่อให้การซิงก์ฐานข้อมูลร่วมไม่ดึงรายการเดิมกลับมา
+function offSwap(q,parts){S.ret=S.ret.filter(x=>x!==q);S.del.push(q.id);parts.forEach(p=>S.ret.push({...q,...p,id:U()}))}
+function offLink(qid,id){const q=S.ret.find(x=>x.id==qid),{r,need}=offInfo(id),use=Math.min(need,q.amt),rest=R(q.amt-use);if(!use)return;
+ if(!confirm(`นำเอกสาร ${q.doc} จำนวน ${F(use)} หักล้างรายการ ${r.it.name}?${rest?` (ส่วนเหลือ ${F(rest)} ยังไม่ผูกรายการ)`:''}`))return;
+ const p=[{item:id,unit:r.it.unit,code:(r.it.code||'').split(/[,;\s]+/)[0],amt:use}];if(rest)p.push({amt:rest});offSwap(q,p);save();render();offOpen(id)}
+function offUnlink(qid,id){if(!confirm('ยกเลิกการผูกรายการนำส่งนี้?'))return;offSwap(S.ret.find(x=>x.id==qid),[{item:'',code:''}]);save();render();offOpen(id)}
+function offNew(id){const g=i=>nm($('#of_'+i).value),a=N(g('am')),{r,need}=offInfo(id);if(!g('d')||!g('doc')||!(a>0))return alert('ระบุวันที่ เลขที่ใบนำส่ง และจำนวนเงิน');
+ if(a>need+.005)return alert('จำนวนเกินยอดเบิกเกินคงเหลือ '+F(need));const d=be(g('d'));
+ if(String(d).slice(0,7)>S.sel&&!confirm('วันที่นำส่งอยู่หลังเดือนที่เลือกดู ยอดจะยังไม่แสดงในเดือนนี้ บันทึกต่อหรือไม่?'))return;
+ S.ret.push({id:U(),d,doc:g('doc'),ty:'เงินงบประมาณ',rs:'เบิกเกิน/จ่ายซ้ำ',unit:r.it.unit,item:id,code:(r.it.code||'').split(/[,;\s]+/)[0],amt:a,note:'หักล้างจากตารางตรวจสอบความสมดุล'});save();render();offOpen(id)}
 // ---- นำส่งเงินคืนคลัง ----
 const retL=()=>S.ret.filter(r=>fyOf(String(r.d).slice(0,7))==fyOf(S.sel)).sort((a,b)=>b.d.localeCompare(a.d));
 function addRet(){const g=i=>nm($('#r_'+i).value),a=N(g('am'));if(!g('d'))return alert('ระบุวันที่นำส่ง');if(!g('doc'))return alert('ระบุเลขที่ใบนำส่ง/เอกสาร');if(!a)return alert('ระบุจำนวนเงินนำส่ง');
